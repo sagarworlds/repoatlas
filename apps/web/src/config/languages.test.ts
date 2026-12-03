@@ -16,9 +16,20 @@ describe("language config", () => {
     expect(languageName("klingon")).toBe("klingon");
   });
 
-  it("supports TypeScript, JavaScript, Python, Go and Java", () => {
-    expect(SUPPORTED_LANGUAGES).toEqual(["typescript", "javascript", "python", "go", "java"]);
+  it("supports TypeScript, JavaScript, Python, Go, Java, C#, Rust, PHP and Ruby", () => {
+    expect(SUPPORTED_LANGUAGES).toEqual([
+      "typescript",
+      "javascript",
+      "python",
+      "go",
+      "java",
+      "csharp",
+      "rust",
+      "php",
+      "ruby",
+    ]);
     expect(isLanguageSupported("go")).toBe(true);
+    expect(isLanguageSupported("csharp")).toBe(true);
     expect(isLanguageSupported("kotlin")).toBe(false);
   });
 

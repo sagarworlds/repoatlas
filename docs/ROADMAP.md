@@ -124,14 +124,15 @@ when deployed on IIS, including after an app pool recycle.
 
 ## M5 — C#, Rust, PHP, Ruby
 
-- [ ] `lang-csharp` (namespace map, usings/aliases, partial classes, csproj packages).
-- [ ] `lang-rust` (Cargo crates/workspaces, module tree, `use` forms, impl/trait blocks).
-- [ ] `lang-php` (PSR-4 from composer.json, `use` forms, `$this`/`self`/`parent`/static).
-- [ ] `lang-ruby` (reopened classes, require/require_relative, Rails/Zeitwerk heuristic,
+- [x] `lang-csharp` (namespace map, usings/aliases, partial classes, csproj packages).
+- [x] `lang-rust` (Cargo crates/workspaces, module tree, `use` forms, impl/trait blocks).
+- [x] `lang-php` (PSR-4 from composer.json, `use` forms, `$this`/`self`/`parent`/static).
+- [x] `lang-ruby` (reopened classes, require/require_relative, Rails/Zeitwerk heuristic,
       mixins, bare-identifier call rule).
-- [ ] Fixtures + golden tests for each.
+- [x] Fixtures + golden tests for each.
 
-**Acceptance:** each language meets its target; support matrix updated.
+**Acceptance:** each language meets its target; support matrix updated. (Support matrix and
+fixture golden tests complete; real-repo smoke runs pending.)
 
 ---
 
