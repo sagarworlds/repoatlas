@@ -1,0 +1,113 @@
+{
+  "mustContainNodes": [
+    { "id": "sym:app/models/concerns/auditable.rb#Auditable", "kind": "class" },
+    { "id": "sym:app/models/base_model.rb#BaseModel", "kind": "class" },
+    { "id": "sym:app/models/user.rb#User", "kind": "class" },
+    { "id": "sym:app/models/user_extra.rb#User", "kind": "class" },
+    {
+      "id": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController",
+      "kind": "class"
+    },
+    { "id": "sym:spec/user_spec.rb#UserTest", "kind": "class", "meta": { "isTest": true } },
+    { "id": "ext:rubygems:json", "kind": "external" }
+  ],
+  "mustContainEdges": [
+    {
+      "src": "sym:app/models/base_model.rb#BaseModel",
+      "dst": "sym:app/models/concerns/auditable.rb#Auditable",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/models/user.rb#User",
+      "dst": "sym:app/models/base_model.rb#BaseModel",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/models/user.rb#User.save",
+      "dst": "sym:app/models/user.rb#User.validate",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/models/user.rb#User.save",
+      "dst": "sym:app/models/base_model.rb#BaseModel.save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/models/user_extra.rb#User.display_label",
+      "dst": "sym:app/models/user.rb#User.validate",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "sym:app/models/user.rb#User.create",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "sym:app/models/user.rb#User.initialize",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "sym:app/models/user.rb#User.save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "sym:app/models/user_extra.rb#User.display_label",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "sym:app/services/auth_service.rb#AuthService.verify",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:app/services/auth_service.rb#AuthService.verify",
+      "dst": "sym:lib/billing_service.rb#BillingService.charge",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "file:app/controllers/admin/users_controller.rb",
+      "dst": "ext:rubygems:json",
+      "kind": "imports"
+    },
+    {
+      "src": "file:app/controllers/admin/users_controller.rb",
+      "dst": "file:app/models/user.rb",
+      "kind": "imports"
+    }
+  ],
+  "mustNotContainEdges": [
+    {
+      "src": "sym:app/controllers/admin/users_controller.rb#Admin.UsersController.index",
+      "dst": "ext:rubygems:json",
+      "kind": "calls"
+    },
+    {
+      "src": "sym:app/models/user.rb#User",
+      "dst": "sym:app/models/user_extra.rb#User",
+      "kind": "references"
+    }
+  ],
+  "mustBeUnresolved": [
+    {
+      "file": "app/controllers/admin/users_controller.rb",
+      "name": "missing_ruby_call",
+      "kind": "call"
+    }
+  ],
+  "parseErrorFiles": ["lib/broken.rb"],
+  "minResolutionRate": 0.7
+}
