@@ -9,10 +9,10 @@
 | Python | lang-python | 1 (tree-sitter) | implemented (M3) | fixtures/python, fixtures/polyglot | `.py` only (`.pyi` stubs skipped); src-layout roots from `pyproject.toml`/`setup.cfg`; stdlib grouped as `ext:pypi:stdlib`; see section 6 and DECISIONS D30-D36 |
 | Go | lang-go | 1 | implemented (M4) | fixtures/go, fixtures/polyglot | package-per-directory scope, `mod:go:` nodes, receiver methods, stdlib as `ext:go:stdlib`; see section 6 and DECISIONS D38 |
 | Java | lang-java | 1 | implemented (M4) | fixtures/java, fixtures/polyglot | FQN resolution, overloads by argument types, `ext:maven:` externals; see section 6 and DECISIONS D39 |
-| C# | lang-csharp | 1 | planned (M5) | fixtures/csharp | |
-| Rust | lang-rust | 1 | planned (M5) | fixtures/rust | |
-| PHP | lang-php | 1 | planned (M5) | fixtures/php | |
-| Ruby | lang-ruby | 1 | planned (M5) | fixtures/ruby | |
+| C# | lang-csharp | 1 | implemented (M5) | fixtures/csharp | Namespace map across files (block + file-scoped), `using`/aliases/`using static`/`global using`, `partial` class member grouping, `.csproj`/`Directory.Packages.props` NuGet externals (`System.*`/`Microsoft.*` -> `ext:nuget:dotnet`) |
+| Rust | lang-rust | 1 | implemented (M5) | fixtures/rust | `Cargo.toml` crates/workspaces/dependencies, `mod` tree + inline `mod`, flattened `use` trees (`crate::`/`super::`/`self::`/globs), `impl` method attachment + `impl Trait for Type` `implements`, macros skipped in v1 |
+| PHP | lang-php | 1 | implemented (M5) | fixtures/php | `composer.json` PSR-4 + `require` externals, grouped/aliased `use`, `$this`/`self`/`static`/`parent`, trait `use` mixins, promoted properties |
+| Ruby | lang-ruby | 1 | implemented (M5) | fixtures/ruby | Reopened class/module grouping, `require`/`require_relative`, Rails/Zeitwerk heuristic (`config/application.rb`), `include`/`extend`/`prepend` mixins (`meta.mixin`), bare-identifier local-assignment rule |
 | Kotlin | lang-kotlin | 1 | later | | |
 | C / C++ | lang-cpp | 1 | planned (M7) | fixtures/cpp | hardest |
 

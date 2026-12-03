@@ -15,7 +15,7 @@ describe("copyGrammars", () => {
       const files = readdirSync(path.join(dir, "grammars")).sort();
       expect(files).toEqual(GRAMMAR_FILES.map((g) => g.file).sort());
       expect(files).toContain("web-tree-sitter.wasm");
-      for (const lang of ["python", "go", "java"]) {
+      for (const lang of ["python", "go", "java", "c_sharp", "rust", "php", "ruby"]) {
         expect(files).toContain(`tree-sitter-${lang}.wasm`);
       }
     } finally {
@@ -48,12 +48,20 @@ describe("renderEnvDefaultsBanner", () => {
 
   it("defaults a queries folder for every language plugin", () => {
     expect(DATA_DIRS.map((d) => d.env).sort()).toEqual([
+      "CSHARP_QUERIES_DIR",
       "GO_QUERIES_DIR",
       "JAVA_QUERIES_DIR",
+      "PHP_QUERIES_DIR",
       "PYTHON_QUERIES_DIR",
+      "RUBY_QUERIES_DIR",
+      "RUST_QUERIES_DIR",
     ]);
     const banner = renderEnvDefaultsBanner();
     expect(banner).toContain("queries/go");
     expect(banner).toContain("queries/java");
+    expect(banner).toContain("queries/csharp");
+    expect(banner).toContain("queries/rust");
+    expect(banner).toContain("queries/php");
+    expect(banner).toContain("queries/ruby");
   });
 });

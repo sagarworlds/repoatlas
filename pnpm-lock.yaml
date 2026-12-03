@@ -323,15 +323,27 @@ importers:
 
   packages/core:
     dependencies:
+      '@repoatlas/lang-csharp':
+        specifier: workspace:*
+        version: link:../lang-csharp
       '@repoatlas/lang-go':
         specifier: workspace:*
         version: link:../lang-go
       '@repoatlas/lang-java':
         specifier: workspace:*
         version: link:../lang-java
+      '@repoatlas/lang-php':
+        specifier: workspace:*
+        version: link:../lang-php
       '@repoatlas/lang-python':
         specifier: workspace:*
         version: link:../lang-python
+      '@repoatlas/lang-ruby':
+        specifier: workspace:*
+        version: link:../lang-ruby
+      '@repoatlas/lang-rust':
+        specifier: workspace:*
+        version: link:../lang-rust
       '@repoatlas/lang-typescript':
         specifier: workspace:*
         version: link:../lang-typescript
@@ -347,6 +359,21 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/lang-csharp:
+    dependencies:
+      '@repoatlas/plugin-api':
+        specifier: workspace:*
+        version: link:../plugin-api
+      '@repoatlas/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@repoatlas/treesitter':
+        specifier: workspace:*
+        version: link:../treesitter
+      tree-sitter-c-sharp:
+        specifier: 0.24.0
+        version: 0.24.0
 
   packages/lang-go:
     dependencies:
@@ -378,6 +405,21 @@ importers:
         specifier: 0.23.5
         version: 0.23.5
 
+  packages/lang-php:
+    dependencies:
+      '@repoatlas/plugin-api':
+        specifier: workspace:*
+        version: link:../plugin-api
+      '@repoatlas/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@repoatlas/treesitter':
+        specifier: workspace:*
+        version: link:../treesitter
+      tree-sitter-php:
+        specifier: 0.24.2
+        version: 0.24.2
+
   packages/lang-python:
     dependencies:
       '@repoatlas/plugin-api':
@@ -392,6 +434,36 @@ importers:
       tree-sitter-python:
         specifier: 0.25.0
         version: 0.25.0
+
+  packages/lang-ruby:
+    dependencies:
+      '@repoatlas/plugin-api':
+        specifier: workspace:*
+        version: link:../plugin-api
+      '@repoatlas/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@repoatlas/treesitter':
+        specifier: workspace:*
+        version: link:../treesitter
+      tree-sitter-ruby:
+        specifier: 0.23.1
+        version: 0.23.1
+
+  packages/lang-rust:
+    dependencies:
+      '@repoatlas/plugin-api':
+        specifier: workspace:*
+        version: link:../plugin-api
+      '@repoatlas/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@repoatlas/treesitter':
+        specifier: workspace:*
+        version: link:../treesitter
+      tree-sitter-rust:
+        specifier: 0.24.0
+        version: 0.24.0
 
   packages/lang-typescript:
     dependencies:
@@ -1979,6 +2051,14 @@ packages:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
 
+  tree-sitter-c-sharp@0.24.0:
+    resolution: {integrity: sha512-M7VLq8mZEmPz3HNyocw484Pdai/DdSycrSlFrLqzjmhUPqhph3VellWbtx9mWcyTXgHWpNQzymFDrLt8IIna5w==}
+    peerDependencies:
+      tree-sitter: ^0.25.0
+    peerDependenciesMeta:
+      tree-sitter:
+        optional: true
+
   tree-sitter-go@0.25.0:
     resolution: {integrity: sha512-APBc/Dq3xz/e35Xpkhb1blu5UgW+2E3RyGWawZSCNcbGwa7jhSQPS8KsUupuzBla8PCo8+lz9W/JDJjmfRa2tw==}
     peerDependencies:
@@ -1995,10 +2075,34 @@ packages:
       tree-sitter:
         optional: true
 
+  tree-sitter-php@0.24.2:
+    resolution: {integrity: sha512-zwgAePc/HozNaWOOfwRAA+3p8yhuehRw8Fb7vn5qd2XjiIc93uJPryDTMYTSjBRjVIUg/KY6pM3rRzs8dSwKfw==}
+    peerDependencies:
+      tree-sitter: ^0.22.4
+    peerDependenciesMeta:
+      tree-sitter:
+        optional: true
+
   tree-sitter-python@0.25.0:
     resolution: {integrity: sha512-eCmJx6zQa35GxaCtQD+wXHOhYqBxEL+bp71W/s3fcDMu06MrtzkVXR437dRrCrbrDbyLuUDJpAgycs7ncngLXw==}
     peerDependencies:
       tree-sitter: ^0.25.0
+    peerDependenciesMeta:
+      tree-sitter:
+        optional: true
+
+  tree-sitter-ruby@0.23.1:
+    resolution: {integrity: sha512-d9/RXgWjR6HanN7wTYhS5bpBQLz1VkH048Vm3CodPGyJVnamXMGb8oEhDypVCBq4QnHui9sTXuJBBP3WtCw5RA==}
+    peerDependencies:
+      tree-sitter: ^0.21.1
+    peerDependenciesMeta:
+      tree-sitter:
+        optional: true
+
+  tree-sitter-rust@0.24.0:
+    resolution: {integrity: sha512-NWemUDf629Tfc90Y0Z55zuwPCAHkLxWnMf2RznYu4iBkkrQl2o/CHGB7Cr52TyN5F1DAx8FmUnDtCy9iUkXZEQ==}
+    peerDependencies:
+      tree-sitter: ^0.22.1
     peerDependenciesMeta:
       tree-sitter:
         optional: true
@@ -3481,6 +3585,11 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
+  tree-sitter-c-sharp@0.24.0:
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
+
   tree-sitter-go@0.25.0:
     dependencies:
       node-addon-api: 8.9.2
@@ -3491,7 +3600,22 @@ snapshots:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
 
+  tree-sitter-php@0.24.2:
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
+
   tree-sitter-python@0.25.0:
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
+
+  tree-sitter-ruby@0.23.1:
+    dependencies:
+      node-addon-api: 8.9.2
+      node-gyp-build: 4.8.4
+
+  tree-sitter-rust@0.24.0:
     dependencies:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4

@@ -7,3 +7,7 @@ allowBuilds:
   tree-sitter-python: false # native node-gyp build is not needed; we only use the bundled .wasm
   tree-sitter-go: false
   tree-sitter-java: false
+  tree-sitter-c-sharp: false
+  tree-sitter-rust: false
+  tree-sitter-php: false
+  tree-sitter-ruby: false

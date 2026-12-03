@@ -485,3 +485,15 @@ follow-up. The numbers come from the tuning agents. The lead re-ran the acceptan
 | 2026-11-23 | JavaScript | mochajs/mocha @ 04eb516 | 470 JS + 10 TS | JS 100% (1968/1968) | 0% | n/a | 3 files with parse errors |
 | 2026-11-23 | TypeScript | sindresorhus/ky @ 3541888 | 98 | 99.4% (1674/1684) | 0% | n/a | was 97.6% before the call-of-call-result fix |
 | 2026-11-23 | TypeScript | pmndrs/zustand @ 5d66d53 | 34 TS + 16 JS | TS 99.4% (712/716), JS 100% (25/25) | 0% | n/a | |
+
+## D44 — M5 language plugins: C#, Rust, PHP, Ruby (2026-12-03)
+**Context:** Implementing the four Milestone 5 Tier-1 plugins (`lang-csharp`, `lang-rust`, `lang-php`, `lang-ruby`) using `web-tree-sitter` 0.27.2.
+**Decision:**
+- Pinned grammar packages with `allowBuilds: false` (`tree-sitter-c-sharp@0.24.0` shipping `tree-sitter-c_sharp.wasm`, `tree-sitter-rust@0.24.0`, `tree-sitter-php@0.24.2` shipping `tree-sitter-php.wasm`, `tree-sitter-ruby@0.23.1`), added to `GRAMMAR_FILES` and `DATA_DIRS` in `scripts/grammars.ts`.
+- Shared the zero-dependency TOML subset parser (`parseToml` and helpers) in `@repoatlas/plugin-api` (re-exported by `lang-python` for backward compatibility) so `lang-rust` reads `Cargo.toml` without duplicating parser code.
+- `lang-csharp`: groups `partial` type parts by FQN as one member set (no extra edges between parts); resolves `global using`, `using static`, namespace/type aliases, `.csproj` / `Directory.Packages.props` `<PackageReference>`/`<PackageVersion>` (`ext:nuget:{id}`), and collapses `System.*`/`Microsoft.*` without matching package ids into `ext:nuget:dotnet`; maps `base_list` targets to `implements` (`class -> interface`) vs `extends`.
+- `lang-rust`: resolves `Cargo.toml` crates/dependencies (`-` normalized to `_` in identifiers, package name preserved for `ext:crates:{name}`, `std`/`core`/`alloc` -> `ext:crates:std`), builds the `mod` file + inline module tree, flattens nested `use` trees, attaches `impl Type` / `impl Trait for Type` methods and `implements` edges in `resolve`, and excludes macro invocations in v1.
+- `lang-php`: reads `composer.json` PSR-4 autoloads and `require`/`require-dev` (`ext:composer:{vendor/package}`, built-ins -> `ext:composer:php`), resolves `$this`/`self`/`static`/`parent`, PHP 8 promoted constructor properties, and trait `use` mixins.
+- `lang-ruby`: groups reopened class/module declarations by constant path, resolves `require_relative` and `require` (`lib/`/`app/` then `ext:rubygems:{top}`), enables Rails/Zeitwerk constant-to-path resolution when `config/application.rb` exists, emits `extends` with `meta.mixin = true` for `include`/`extend`/`prepend`, and treats bare identifiers as calls only when no preceding parameter or local assignment with that name exists in scope.
+- Bumped `ANALYZER_VERSION` from `"2"` to `"3"` so stored pre-M5 analyses are recomputed, and enabled `csharp`, `rust`, `php`, and `ruby` in `apps/web/src/config/languages.ts`.
+**Consequences:** Fixture golden suites and unit tests pass for all four languages; real-repo smoke runs on external public GitHub repos remain to be recorded below for M5 acceptance.

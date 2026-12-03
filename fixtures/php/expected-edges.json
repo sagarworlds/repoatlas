@@ -1,0 +1,105 @@
+{
+  "mustContainNodes": [
+    { "id": "sym:src/Contracts/Saveable.php#Saveable", "kind": "interface" },
+    { "id": "sym:src/Models/BaseModel.php#AuditTrait", "kind": "class" },
+    { "id": "sym:src/Models/BaseModel.php#BaseModel", "kind": "class" },
+    { "id": "sym:src/Models/User.php#User", "kind": "class" },
+    { "id": "sym:src/Services/AuthService.php#AuthService.register", "kind": "method" },
+    {
+      "id": "sym:tests/UserTest.php#UserTest",
+      "kind": "class",
+      "meta": { "isTest": true }
+    },
+    { "id": "ext:composer:monolog/monolog", "kind": "external" }
+  ],
+  "mustContainEdges": [
+    {
+      "src": "sym:src/Models/BaseModel.php#BaseModel",
+      "dst": "sym:src/Contracts/Saveable.php#Saveable",
+      "kind": "implements",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/BaseModel.php#BaseModel",
+      "dst": "sym:src/Models/BaseModel.php#AuditTrait",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.php#User",
+      "dst": "sym:src/Models/BaseModel.php#BaseModel",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.php#User.save",
+      "dst": "sym:src/Models/BaseModel.php#AuditTrait.audit",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.php#User.save",
+      "dst": "sym:src/Models/BaseModel.php#BaseModel.save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "sym:src/Services/AuthService.php#AuthService.helper",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "sym:src/Models/User.php#User.create",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "sym:src/Models/User.php#User.__construct",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "sym:src/Models/User.php#User.save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "sym:src/Services/BillingService.php#BillingService.charge",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/BillingService.php#BillingService.charge",
+      "dst": "sym:src/Services/AuthService.php#AuthService.verify",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "file:src/Services/AuthService.php",
+      "dst": "ext:composer:monolog/monolog",
+      "kind": "imports"
+    },
+    {
+      "src": "file:src/Services/AuthService.php",
+      "dst": "file:src/Models/User.php",
+      "kind": "imports"
+    }
+  ],
+  "mustNotContainEdges": [
+    {
+      "src": "sym:src/Services/AuthService.php#AuthService.register",
+      "dst": "ext:composer:monolog/monolog",
+      "kind": "calls"
+    }
+  ],
+  "mustBeUnresolved": [
+    { "file": "src/Services/AuthService.php", "name": "missing_php_fn", "kind": "call" }
+  ],
+  "parseErrorFiles": ["src/Broken.php"],
+  "minResolutionRate": 0.75
+}

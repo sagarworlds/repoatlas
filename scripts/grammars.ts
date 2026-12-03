@@ -18,6 +18,10 @@ export const GRAMMAR_FILES: readonly GrammarFile[] = [
   { pkg: "tree-sitter-python", file: "tree-sitter-python.wasm", from: "packages/lang-python" },
   { pkg: "tree-sitter-go", file: "tree-sitter-go.wasm", from: "packages/lang-go" },
   { pkg: "tree-sitter-java", file: "tree-sitter-java.wasm", from: "packages/lang-java" },
+  { pkg: "tree-sitter-c-sharp", file: "tree-sitter-c_sharp.wasm", from: "packages/lang-csharp" },
+  { pkg: "tree-sitter-rust", file: "tree-sitter-rust.wasm", from: "packages/lang-rust" },
+  { pkg: "tree-sitter-php", file: "tree-sitter-php.wasm", from: "packages/lang-php" },
+  { pkg: "tree-sitter-ruby", file: "tree-sitter-ruby.wasm", from: "packages/lang-ruby" },
 ];
 
 /** Folder name inside the app folder. Must match apps/api/src/config.ts. */
@@ -62,6 +66,10 @@ export const DATA_DIRS: readonly DataDir[] = [
   { env: "PYTHON_QUERIES_DIR", from: "packages/lang-python/queries", dest: "queries/python" },
   { env: "GO_QUERIES_DIR", from: "packages/lang-go/queries", dest: "queries/go" },
   { env: "JAVA_QUERIES_DIR", from: "packages/lang-java/queries", dest: "queries/java" },
+  { env: "CSHARP_QUERIES_DIR", from: "packages/lang-csharp/queries", dest: "queries/csharp" },
+  { env: "RUST_QUERIES_DIR", from: "packages/lang-rust/queries", dest: "queries/rust" },
+  { env: "PHP_QUERIES_DIR", from: "packages/lang-php/queries", dest: "queries/php" },
+  { env: "RUBY_QUERIES_DIR", from: "packages/lang-ruby/queries", dest: "queries/ruby" },
 ];
 
 /** Copies each data folder into the app folder. Fails loudly if a source is missing. */

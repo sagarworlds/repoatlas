@@ -10,9 +10,13 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@repoatlas/lang-csharp": "workspace:*",
     "@repoatlas/lang-go": "workspace:*",
     "@repoatlas/lang-java": "workspace:*",
+    "@repoatlas/lang-php": "workspace:*",
     "@repoatlas/lang-python": "workspace:*",
+    "@repoatlas/lang-ruby": "workspace:*",
+    "@repoatlas/lang-rust": "workspace:*",
     "@repoatlas/lang-typescript": "workspace:*",
     "@repoatlas/plugin-api": "workspace:*",
     "@repoatlas/schema": "workspace:*",

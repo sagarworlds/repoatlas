@@ -1,0 +1,106 @@
+{
+  "mustContainNodes": [
+    { "id": "sym:src/models/entity.rs#Entity", "kind": "interface" },
+    { "id": "sym:src/models/entity.rs#Named", "kind": "interface" },
+    { "id": "sym:src/models/user.rs#User", "kind": "class" },
+    { "id": "sym:src/models/user.rs#User.save", "kind": "method" },
+    { "id": "sym:src/lib.rs#inline_mod.helper", "kind": "function" },
+    { "id": "sym:src/services/auth.rs#register", "kind": "function" },
+    {
+      "id": "sym:tests/integration_test.rs#creates_and_saves_user",
+      "kind": "function",
+      "meta": { "isTest": true }
+    },
+    { "id": "ext:crates:serde", "kind": "external" },
+    { "id": "ext:crates:std", "kind": "external" }
+  ],
+  "mustContainEdges": [
+    {
+      "src": "sym:src/models/entity.rs#Named",
+      "dst": "sym:src/models/entity.rs#Entity",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/models/user.rs#User",
+      "dst": "sym:src/models/entity.rs#Entity",
+      "kind": "implements",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/models/user.rs#User.save",
+      "dst": "sym:src/models/user.rs#User.validate",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/models/user.rs#User.create_default",
+      "dst": "sym:src/models/user.rs#User.new",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "sym:src/models/user.rs#User.new",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "sym:src/models/user.rs#User.save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "sym:src/models/user.rs#User.create_default",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "sym:src/lib.rs#inline_mod.helper",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/lib.rs#boot",
+      "dst": "sym:src/services/auth.rs#register",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "file:src/lib.rs",
+      "dst": "file:src/models/mod.rs",
+      "kind": "imports",
+      "minConfidence": "exact"
+    },
+    {
+      "src": "file:src/services/auth.rs",
+      "dst": "ext:crates:serde",
+      "kind": "imports"
+    },
+    {
+      "src": "file:src/services/auth.rs",
+      "dst": "ext:crates:std",
+      "kind": "imports"
+    }
+  ],
+  "mustNotContainEdges": [
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "ext:crates:serde",
+      "kind": "calls"
+    },
+    {
+      "src": "sym:src/services/auth.rs#register",
+      "dst": "ext:crates:std",
+      "kind": "calls"
+    }
+  ],
+  "mustBeUnresolved": [
+    { "file": "src/services/auth.rs", "name": "missing_internal", "kind": "call" }
+  ],
+  "parseErrorFiles": ["src/broken.rs"],
+  "minResolutionRate": 0.75
+}
