@@ -1,0 +1,130 @@
+{
+  "mustContainNodes": [
+    { "id": "sym:src/Models/BaseEntity.cs#IEntity", "kind": "interface" },
+    { "id": "sym:src/Models/BaseEntity.cs#BaseEntity", "kind": "class" },
+    {
+      "id": "sym:src/Models/User.cs#User",
+      "kind": "class",
+      "meta": { "partial": true }
+    },
+    {
+      "id": "sym:src/Models/User.Extra.cs#User",
+      "kind": "class",
+      "meta": { "partial": true }
+    },
+    { "id": "sym:src/Models/User.Extra.cs#User.Audit", "kind": "method" },
+    { "id": "sym:src/Services/AuthService.cs#AuthService.Register", "kind": "method" },
+    {
+      "id": "sym:tests/UserTests.cs#UserTests",
+      "kind": "class",
+      "meta": { "isTest": true }
+    },
+    { "id": "ext:nuget:Newtonsoft.Json", "kind": "external" },
+    { "id": "ext:nuget:dotnet", "kind": "external" }
+  ],
+  "mustContainEdges": [
+    {
+      "src": "sym:src/Models/BaseEntity.cs#BaseEntity",
+      "dst": "sym:src/Models/BaseEntity.cs#IEntity",
+      "kind": "implements",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.cs#User",
+      "dst": "sym:src/Models/BaseEntity.cs#BaseEntity",
+      "kind": "extends",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.cs#User.Save",
+      "dst": "sym:src/Models/BaseEntity.cs#BaseEntity.Validate",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.cs#User.Save",
+      "dst": "sym:src/Models/BaseEntity.cs#BaseEntity.Save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Models/User.Extra.cs#User.Audit",
+      "dst": "sym:src/Models/User.cs#User.Save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "sym:src/Models/User.cs#User.Create",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "sym:src/Models/User.cs#User.User",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "sym:src/Models/User.cs#User.Save",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "sym:src/Models/User.Extra.cs#User.Audit",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "sym:src/Billing/BillingService.cs#BillingService.Charge",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "sym:src/Billing/BillingService.cs#BillingService.Charge",
+      "dst": "sym:src/Services/AuthService.cs#AuthService.Verify",
+      "kind": "calls",
+      "minConfidence": "inferred"
+    },
+    {
+      "src": "file:src/Services/AuthService.cs",
+      "dst": "ext:nuget:Newtonsoft.Json",
+      "kind": "imports"
+    },
+    {
+      "src": "file:src/Services/AuthService.cs",
+      "dst": "ext:nuget:dotnet",
+      "kind": "imports"
+    },
+    {
+      "src": "file:src/Services/AuthService.cs",
+      "dst": "file:src/Models/User.cs",
+      "kind": "imports"
+    }
+  ],
+  "mustNotContainEdges": [
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "ext:nuget:Newtonsoft.Json",
+      "kind": "calls"
+    },
+    {
+      "src": "sym:src/Services/AuthService.cs#AuthService.Register",
+      "dst": "ext:nuget:dotnet",
+      "kind": "calls"
+    },
+    {
+      "src": "sym:src/Models/User.cs#User",
+      "dst": "sym:src/Models/User.Extra.cs#User",
+      "kind": "references"
+    }
+  ],
+  "mustBeUnresolved": [
+    { "file": "src/Services/AuthService.cs", "name": "MysteryCall", "kind": "call" }
+  ],
+  "parseErrorFiles": ["src/Broken.cs"],
+  "minResolutionRate": 0.8
+}
