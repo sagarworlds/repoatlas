@@ -91,9 +91,9 @@ export function resolveRustPath(
     curMod = state.tree.cratesByIdent.get(first);
   } else {
     // Check own items or already-bound names in scope
-    if (segments.length === 1) {
-      const own = itemInModule(state.model, fromMod, first);
-      if (own !== undefined) return { kind: "item", item: own };
+    const own = itemInModule(state.model, fromMod, first);
+    if (own !== undefined && (segments.length === 1 || "methods" in own)) {
+      return { kind: "item", item: own };
     }
     const scope = state.scopes.get(fileModKey(fromMod.file, fromMod.modPath));
     const bound = scope?.bindings.get(first)?.target;

@@ -47,6 +47,12 @@ function readLocalTypes(ex: FileExtraction): Map<string, Map<string, string>> {
   return out;
 }
 
+function joinPhpName(receiver: string | undefined, name: string): string {
+  if (receiver === undefined) return name;
+  if (receiver === "\\") return `\\${name}`;
+  return `${receiver}\\${name}`;
+}
+
 function resolveSuperTypes(state: ResolveState, extractions: readonly FileExtraction[]): void {
   const ctx: ResolveContext = { index: state.index, bindings: new Map(), language: "php" };
   const resolveFn = (
@@ -61,7 +67,7 @@ function resolveSuperTypes(state: ResolveState, extractions: readonly FileExtrac
         ? undefined
         : state.model.byId.get(symbolId(extraction.file, ref.fromLocalId));
     const ns = cls?.namespace ?? scope.primaryNamespace;
-    const text = ref.receiver === undefined ? ref.name : `${ref.receiver}\\${ref.name}`;
+    const text = joinPhpName(ref.receiver, ref.name);
     const hit = lookupPhpType(state, scope, ns, text);
     if (hit.kind === "type") {
       return { targets: [{ nodeId: hit.cls.id, confidence: "inferred" }], step: "type-name" };
@@ -80,7 +86,7 @@ function resolveSuperTypes(state: ResolveState, extractions: readonly FileExtrac
       }
       const cls = state.model.byId.get(symbolId(ex.file, ref.fromLocalId));
       if (cls === undefined) continue;
-      const text = ref.receiver === undefined ? ref.name : `${ref.receiver}\\${ref.name}`;
+      const text = joinPhpName(ref.receiver, ref.name);
       const hit = lookupPhpType(state, scope, cls.namespace, text);
       if (hit.kind !== "type") cls.opaqueSupers = true;
     }

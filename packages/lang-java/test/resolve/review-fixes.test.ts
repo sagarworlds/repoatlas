@@ -79,4 +79,12 @@ describe("java review fixes", () => {
     const refs = result.edges.filter((e) => e.kind === "references");
     expect(refs.map((e) => e.dst)).toContain("sym:m/System.java#System");
   });
+
+  it("does not mistake receivers ending in *class (like subclass) for .class literals", async () => {
+    const { result } = await analyze({
+      "a/Svc.java": "package a; public class Svc { public void save() {} }",
+      "a/Use.java": "package a; class Use { void t(Svc subclass) { subclass.save(); } }",
+    });
+    expect(calls(result.edges)).toEqual(["Use.t -> Svc.save (inferred)"]);
+  });
 });

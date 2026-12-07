@@ -56,13 +56,6 @@ export async function buildServer(deps: ApiDeps): Promise<ApiServer> {
   });
 
   const serveWeb = existsSync(config.webDistDir);
-  app.setNotFoundHandler(async (request, reply) => {
-    const isApi = request.url === "/api" || request.url.startsWith("/api/");
-    if (serveWeb && request.method === "GET" && !isApi) {
-      return reply.type("text/html").sendFile("index.html"); // SPA fallback
-    }
-    return reply.code(404).send(errorBody("NOT_FOUND", "Route not found."));
-  });
 
   await app.register(helmet);
   await app.register(cors, { origin: config.corsOrigin, methods: ["GET", "POST"] });
@@ -74,9 +67,18 @@ export async function buildServer(deps: ApiDeps): Promise<ApiServer> {
   });
   if (serveWeb) {
     // wildcard: false registers one route per built file; unknown paths reach the
-    // not-found handler above (SPA fallback) instead of a static 404.
+    // not-found handler below (SPA fallback) instead of a static 404.
     await app.register(fastifyStatic, { root: config.webDistDir, wildcard: false });
   }
+
+  app.setNotFoundHandler({ preHandler: app.rateLimit() }, async (request, reply) => {
+    const pathname = request.url.split("?")[0] ?? "";
+    const isApi = pathname === "/api" || pathname.startsWith("/api/");
+    if (serveWeb && request.method === "GET" && !isApi) {
+      return reply.type("text/html").sendFile("index.html"); // SPA fallback
+    }
+    return reply.code(404).send(errorBody("NOT_FOUND", "Route not found."));
+  });
 
   const jobs = createAnalysisJobs(deps, app.log);
   const ctx: RouteContext = { ...deps, jobs };

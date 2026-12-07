@@ -14,6 +14,7 @@ import {
   parseGitHubUrl,
   type RepoRequest,
   shutdownSharedPool,
+  validateGitHubRef,
 } from "@repoatlas/core";
 import { openExtractionCache } from "@repoatlas/store";
 import { expandShorthand, parseCliArgs, USAGE } from "./args.ts";
@@ -170,7 +171,8 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
     } else {
       const target = parsed.target ?? "";
       const url = parseGitHubUrl(expandShorthand(target));
-      request = { owner: url.owner, repo: url.repo, ref: parsed.ref ?? url.ref };
+      const ref = parsed.ref !== undefined ? validateGitHubRef(parsed.ref) : url.ref;
+      request = { owner: url.owner, repo: url.repo, ref };
       fetcher = deps.fetcher ?? new GitHubFetcher({ token });
     }
 

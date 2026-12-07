@@ -155,17 +155,28 @@ export const createMapCanvas: CreateMapCanvas = async (container, handlers, them
         }
         for (const e of graph.edges) {
           const existing = cy.getElementById(e.id);
-          if (existing.nonempty()) existing.data({ width: e.width, label: e.label });
+          if (existing.nonempty())
+            existing.data({ width: e.width, label: e.label, confidence: e.confidence });
           else toAdd.push(edgeDefinition(e));
         }
         if (toAdd.length > 0) {
           cy.add(toAdd);
           changed = true;
         }
+        // Reparent existing nodes after any newly added parent containers exist in `cy`.
+        for (const n of graph.nodes) {
+          const ele = cy.getElementById(n.id);
+          if (ele.empty()) continue;
+          const curParent = ele.parent().empty() ? undefined : ele.parent().first().id();
+          if (curParent !== n.parent) {
+            ele.move({ parent: n.parent ?? null });
+            changed = true;
+          }
+        }
         cy.edges().toggleClass("labeled", showEdgeLabels(graph.edges.length));
       });
 
-      if (!changed || graph.nodes.length === 0) return;
+      if ((!changed && !options.fresh) || graph.nodes.length === 0) return;
       // Only restart the layout for a real change: a repeated call with the same graph
       // must not interrupt a layout that is still running.
       layout?.stop();

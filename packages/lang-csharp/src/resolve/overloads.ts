@@ -1,6 +1,6 @@
 import type { Confidence, RawReference } from "@repoatlas/schema";
 import { compareText } from "./csharp-names.ts";
-import type { MethodInfo, TypeInfo } from "./model.ts";
+import { type MethodInfo, partialPeers, type TypeInfo } from "./model.ts";
 import { hierarchyOf, type ResolveState } from "./scope.ts";
 
 export interface MethodHit {
@@ -107,13 +107,29 @@ export function findMethods(
   name: string,
   argCount: number | undefined,
 ): MethodHit | undefined {
+  let fallback: MethodHit | undefined;
+  const visitedTypes = new Set<string>();
   for (const root of types) {
     for (const cls of hierarchyOf(state, root)) {
-      const list = cls.methods.get(name);
-      if (list !== undefined && list.length > 0) return filterByArity(list, argCount);
+      if (visitedTypes.has(cls.id)) continue;
+      const combined: MethodInfo[] = [];
+      const seenIds = new Set<string>();
+      for (const peer of partialPeers(state.model, cls)) {
+        visitedTypes.add(peer.id);
+        for (const m of peer.methods.get(name) ?? []) {
+          if (!seenIds.has(m.id)) {
+            seenIds.add(m.id);
+            combined.push(m);
+          }
+        }
+      }
+      if (combined.length === 0) continue;
+      const hit = filterByArity(combined, argCount);
+      if (!hit.arityMismatch) return hit;
+      fallback ??= hit;
     }
   }
-  return undefined;
+  return fallback;
 }
 
 export function fittingConstructors(

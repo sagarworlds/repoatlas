@@ -74,9 +74,11 @@ export const ALLOWED_HTTP_PLATFORM_ATTRIBUTES = [
 
 /** Generates site\web.config from the template in docs/DEPLOYMENT.md section 3. */
 export function renderWebConfig(root: string): string {
+  const serverJs = winJoin(root, "app", "apps", "api", "dist", "server.js");
+  const quotedServerJs = /\s/.test(serverJs) ? `"${serverJs}"` : serverJs;
   const attrs: Record<(typeof ALLOWED_HTTP_PLATFORM_ATTRIBUTES)[number], string> = {
     processPath: winJoin(root, "node", "node.exe"),
-    arguments: `--max-old-space-size=4096 ${winJoin(root, "app", "apps", "api", "dist", "server.js")}`,
+    arguments: `--max-old-space-size=4096 ${quotedServerJs}`,
     startupTimeLimit: "60",
     stdoutLogEnabled: "true",
     stdoutLogFile: winJoin(root, "logs", "stdout"),

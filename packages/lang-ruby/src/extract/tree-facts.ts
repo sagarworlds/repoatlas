@@ -152,6 +152,7 @@ function collectBareCallsInScope(
     switch (node.type) {
       case "class":
       case "module":
+      case "singleton_class":
       case "method":
       case "singleton_method":
         return;
@@ -235,7 +236,7 @@ export function collectRubyFacts(root: SyntaxNode): RubyFileFacts {
   const bareCalls: RubyBareCallFact[] = [];
   const defs: RubyDefFacts[] = [];
 
-  const visitContainer = (node: SyntaxNode, nsPrefix: string[]): void => {
+  const visitContainer = (node: SyntaxNode, nsPrefix: string[], inSingletonClass = false): void => {
     for (const child of node.namedChildren) {
       if (child.type === "call") {
         const recv = child.childForFieldName("receiver");
@@ -287,11 +288,15 @@ export function collectRubyFacts(root: SyntaxNode): RubyFileFacts {
           isConstructor: false,
         });
         const body = child.childForFieldName("body");
-        if (body !== null) visitContainer(body, fullPath);
+        if (body !== null) visitContainer(body, fullPath, false);
+      } else if (child.type === "singleton_class") {
+        const isSelfSingleton = child.childForFieldName("value")?.type === "self";
+        const body = child.childForFieldName("body");
+        if (body !== null) visitContainer(body, nsPrefix, isSelfSingleton);
       } else if (child.type === "method" || child.type === "singleton_method") {
         const name = child.childForFieldName("name")?.text;
         if (name === undefined) continue;
-        const isSingleton = child.type === "singleton_method";
+        const isSingleton = child.type === "singleton_method" || inSingletonClass;
         defs.push({
           name,
           startLine: child.startPosition.row + 1,
@@ -305,8 +310,18 @@ export function collectRubyFacts(root: SyntaxNode): RubyFileFacts {
         const params = parameterNames(child.childForFieldName("parameters"));
         const body = child.childForFieldName("body");
         if (body !== null) collectBareCallsInScope(body, params, bareCalls, supers);
-      } else if (child.type === "body_statement") {
-        visitContainer(child, nsPrefix);
+      } else if (
+        child.type === "body_statement" ||
+        child.type === "if" ||
+        child.type === "unless" ||
+        child.type === "else" ||
+        child.type === "elsif" ||
+        child.type === "case" ||
+        child.type === "when" ||
+        child.type === "begin" ||
+        child.type === "then"
+      ) {
+        visitContainer(child, nsPrefix, inSingletonClass);
       }
     }
   };

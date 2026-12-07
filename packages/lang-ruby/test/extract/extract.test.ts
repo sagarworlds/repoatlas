@@ -55,4 +55,35 @@ end
     ).toBe(true);
     expect(ex.references.some((r) => r.kind === "implements" && r.name === "Auditable")).toBe(true);
   });
+
+  it("extracts singleton_class (class << self) methods, bare calls, super, and mixins", async () => {
+    const content = `
+class Account
+  class << self
+    include ClassMixins
+
+    def build
+      bare_setup
+      super
+    end
+  end
+end
+`;
+    const ex = await extractRuby({ path: "app/models/account.rb", content });
+    const build = ex.definitions.find((d) => d.name === "build");
+    expect(build?.meta?.isStatic).toBe(true);
+    expect(
+      ex.references.some(
+        (r) => r.name === "bare_setup" && r.fromLocalId === build?.localId && r.kind === "call",
+      ),
+    ).toBe(true);
+    expect(
+      ex.references.some(
+        (r) => r.name === "build" && r.receiverKind === "super" && r.fromLocalId === build?.localId,
+      ),
+    ).toBe(true);
+    expect(ex.references.some((r) => r.kind === "implements" && r.name === "ClassMixins")).toBe(
+      true,
+    );
+  });
 });

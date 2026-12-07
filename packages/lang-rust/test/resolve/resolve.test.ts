@@ -111,4 +111,100 @@ impl App {
     ).toBe(true);
     expect(result.unresolved).toEqual([]);
   });
+
+  it("isolates per-file implKey values across files and resolves same-module Type::method()", async () => {
+    const files: Record<string, string> = {
+      "Cargo.toml": `[package]\nname = "demo"\nversion = "0.1.0"`,
+      "src/lib.rs": `pub mod a;\npub mod b;`,
+      "src/a.rs": `
+pub struct Alpha;
+impl Alpha {
+  pub fn new() -> Self { Alpha }
+  pub fn ping(&self) {}
+  pub fn run(&self) {
+    let a = Alpha::new();
+    a.ping();
+    self.ping();
+  }
+}
+`,
+      "src/b.rs": `
+pub struct Beta;
+impl Beta {
+  pub fn ping(&self) {}
+}
+`,
+    };
+    const extractions = await Promise.all(
+      Object.entries(files)
+        .filter(([p]) => p.endsWith(".rs"))
+        .map(([p, content]) => extractRust({ path: p, content })),
+    );
+    const repo = buildRepoView(files);
+    const info = await rustPrepare({
+      files: [],
+      allFiles: Object.entries(files).map(([p, c]) => ({ path: p, bytes: c.length })),
+      repo,
+    });
+    const { result } = await resolveRustDetailed({
+      extractions,
+      index: buildIndex(extractions),
+      info,
+      repo,
+    });
+
+    const alphaCalls = result.edges.filter(
+      (e) => e.src === "sym:src/a.rs#Alpha.run" && e.kind === "calls",
+    );
+    expect(
+      alphaCalls.some((e) => e.dst === "sym:src/a.rs#Alpha.new" && e.confidence === "inferred"),
+    ).toBe(true);
+    expect(
+      alphaCalls.some((e) => e.dst === "sym:src/a.rs#Alpha.ping" && e.confidence === "inferred"),
+    ).toBe(true);
+    expect(alphaCalls.some((e) => e.dst === "sym:src/b.rs#Beta.ping")).toBe(false);
+  });
+
+  it("resolves Self { ... } struct literals and self::fn() module calls", async () => {
+    const files: Record<string, string> = {
+      "Cargo.toml": `[package]\nname = "demo"\nversion = "0.1.0"`,
+      "src/lib.rs": `
+fn helper() {}
+
+pub struct Item {
+  val: i32,
+}
+
+impl Item {
+  pub fn new(val: i32) -> Self {
+    self::helper();
+    Self { val }
+  }
+}
+`,
+    };
+    const extractions = await Promise.all(
+      Object.entries(files)
+        .filter(([p]) => p.endsWith(".rs"))
+        .map(([p, content]) => extractRust({ path: p, content })),
+    );
+    const repo = buildRepoView(files);
+    const info = await rustPrepare({
+      files: [],
+      allFiles: Object.entries(files).map(([p, c]) => ({ path: p, bytes: c.length })),
+      repo,
+    });
+    const { result } = await resolveRustDetailed({
+      extractions,
+      index: buildIndex(extractions),
+      info,
+      repo,
+    });
+    const edges = result.edges.filter((e) => e.src === "sym:src/lib.rs#Item.new");
+    expect(edges.some((e) => e.kind === "calls" && e.dst === "sym:src/lib.rs#helper")).toBe(true);
+    expect(edges.some((e) => e.kind === "references" && e.dst === "sym:src/lib.rs#Item")).toBe(
+      true,
+    );
+    expect(result.unresolved).toEqual([]);
+  });
 });

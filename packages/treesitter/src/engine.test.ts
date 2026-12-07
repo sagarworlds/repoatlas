@@ -283,6 +283,13 @@ describe("robustness", () => {
     expect(after.definitions).toHaveLength(1);
   });
 
+  it("counts parse errors on deeply nested error subtrees without overflowing the call stack", async () => {
+    const deep = `def ok():\n    pass\n\n${"f(\n".repeat(12000)}1 +\n${")\n".repeat(12000)}`;
+    const ex = await extract(deep);
+    expect(ex.definitions.map((d) => d.localId)).toContain("ok");
+    expect(ex.parseErrors).toBeGreaterThan(0);
+  });
+
   it("applies postProcess last, with the tree alive", async () => {
     const processed = miniPythonSpec({
       postProcess: (ex, tree) => ({ ...ex, meta: { rootType: tree.rootNode.type } }),

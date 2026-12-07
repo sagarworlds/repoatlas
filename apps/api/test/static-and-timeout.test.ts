@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { parseConfig } from "../src/config.ts";
 import { get, makeRepoDir, makeTestApp, startAnalysis } from "./support.ts";
 
 describe("web frontend serving", () => {
-  it("serves index.html for unknown non-API GET routes, but API 404s stay JSON", async () => {
+  it("serves index.html for unknown non-API GET routes, but API 404s stay JSON and /api?x=1 is treated as API", async () => {
     const web = await makeRepoDir({
       "index.html": "<!doctype html><title>atlas</title>",
       "app.js": "1",
     });
-    const t = await makeTestApp({ env: { WEB_DIST_DIR: web.dir } });
+    const t = await makeTestApp({
+      env: {
+        WEB_DIST_DIR: web.dir,
+        RATE_LIMIT_GENERAL_MAX: "5",
+        RATE_LIMIT_GENERAL_WINDOW_MS: "60000",
+      },
+    });
     try {
       const root = await get(t, "/");
       expect(root.statusCode).toBe(200);
@@ -19,10 +26,28 @@ describe("web frontend serving", () => {
       const api = await get(t, "/api/nope");
       expect(api.statusCode).toBe(404);
       expect(api.json().error.code).toBe("NOT_FOUND");
+      const apiQuery = await get(t, "/api?x=1");
+      expect(apiQuery.statusCode).toBe(404);
+      expect(apiQuery.json().error.code).toBe("NOT_FOUND");
+      const limited = await get(t, "/nonexistent-route");
+      expect(limited.statusCode).toBe(429);
     } finally {
       await t.cleanup();
       await web.cleanup();
     }
+  });
+});
+
+describe("parseConfig whitespace handling", () => {
+  it("treats whitespace-only env vars as unset", () => {
+    const cfg = parseConfig(
+      { GITHUB_TOKEN: "   ", EXTRACT_WORKERS: "   ", PORT: "   ", ANALYSIS_CONCURRENCY: " \t " },
+      "/tmp/repoatlas",
+    );
+    expect(cfg.githubToken).toBeUndefined();
+    expect(cfg.extractWorkers).toBeUndefined();
+    expect(cfg.port).toBe(4000);
+    expect(cfg.analysisConcurrency).toBe(2);
   });
 });
 

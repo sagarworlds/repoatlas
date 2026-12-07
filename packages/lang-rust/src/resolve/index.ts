@@ -14,7 +14,7 @@ import type {
   Unresolved,
 } from "@repoatlas/schema";
 import { readRustProjectInfo } from "../prepare/index.ts";
-import { buildRustModel, type RustTypeInfo } from "./model.ts";
+import { buildRustModel, implOwnerKey, type RustTypeInfo } from "./model.ts";
 import { buildModuleTree, fileModKey, type ModuleNode } from "./modules.ts";
 import { resolveRustReference } from "./references.ts";
 import { compareText, RUST_STOPLIST } from "./rust-names.ts";
@@ -71,7 +71,7 @@ function attachImplsAndTraits(
       if (mod === undefined) continue;
       const target = resolveTypeItem(state, mod, fact.typeText);
       if (target === undefined || target === "external") continue;
-      state.implOwners.set(fact.implKey, target);
+      state.implOwners.set(implOwnerKey(ex.file, fact.implKey), target);
 
       // Attach methods from this impl block onto `target` if `impl` was in another file or module
       for (const def of ex.definitions) {

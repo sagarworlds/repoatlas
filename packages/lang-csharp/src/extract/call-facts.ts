@@ -1,5 +1,10 @@
 import type { RawReference } from "@repoatlas/schema";
-import { classifyReceiver, type ScopeRules, type SyntaxNode } from "@repoatlas/treesitter";
+import {
+  classifyReceiver,
+  collapseWhitespace,
+  type ScopeRules,
+  type SyntaxNode,
+} from "@repoatlas/treesitter";
 import { isVarType, stripGenerics, typeKey } from "./type-names.ts";
 
 export interface ExtraCallDraft {
@@ -153,6 +158,7 @@ export function collectCSharpCallFacts(root: SyntaxNode): CSharpCallFacts {
           const id = nameNode !== null ? invocationName(nameNode) : undefined;
           const receiverNode = fn.childForFieldName("condition");
           if (id !== undefined && receiverNode !== null) {
+            const receiverText = collapseWhitespace(receiverNode.text);
             recordCallArgs(callArgs, ordinals, id.line, id.name, args);
             extraRefs.push({
               startIndex: node.startIndex,
@@ -161,8 +167,8 @@ export function collectCSharpCallFacts(root: SyntaxNode): CSharpCallFacts {
                 line: id.line,
                 kind: "call",
                 name: id.name,
-                receiver: receiverNode.text,
-                receiverKind: classifyReceiver(receiverNode.text, receiverNode.type, CSHARP_SCOPES),
+                receiver: receiverText,
+                receiverKind: classifyReceiver(receiverText, receiverNode.type, CSHARP_SCOPES),
                 argCount: argumentCount(args),
               },
             });

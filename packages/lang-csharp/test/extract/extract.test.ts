@@ -87,4 +87,30 @@ public partial class UserService : BaseService, IUserService {
     expect(ex.parseErrors).toBeGreaterThan(0);
     expect(ex.language).toBe("csharp");
   });
+
+  it("extracts types, fields, and methods inside #if/#elif/#else preprocessor blocks", async () => {
+    const content = `
+#if DEBUG
+namespace Demo.Debug {
+  public class Guarded {
+    #if EXTRA
+    private UserRepo _tag;
+    public void Alpha() {}
+    #else
+    public void Beta() {}
+    #endif
+  }
+}
+#endif
+`;
+    const ex = await extractCSharp({ path: "src/Guarded.cs", content });
+    const cls = ex.definitions.find((d) => d.localId === "Guarded");
+    expect(cls?.meta?.["cs.namespace"]).toBe("Demo.Debug");
+    expect(cls?.meta?.["cs.fields"]).toEqual({ _tag: "UserRepo" });
+    const alpha = ex.definitions.find((d) => d.localId === "Guarded.Alpha");
+    const beta = ex.definitions.find((d) => d.localId === "Guarded.Beta");
+    expect(alpha?.parentLocalId).toBe("Guarded");
+    expect(beta?.parentLocalId).toBe("Guarded");
+    expect(alpha?.meta?.["cs.namespace"]).toBe("Demo.Debug");
+  });
 });

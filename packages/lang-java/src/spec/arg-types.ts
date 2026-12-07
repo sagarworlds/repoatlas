@@ -1,4 +1,4 @@
-import type { SyntaxNode } from "@repoatlas/treesitter";
+import { comparePositions, type SyntaxNode } from "@repoatlas/treesitter";
 import { removeWhitespace, typeHint, typeKey } from "../extract/type-names.ts";
 
 /**
@@ -149,24 +149,51 @@ export function argType(node: SyntaxNode | null, lookup: VariableTypeLookup): st
   }
 }
 
-/** Name and line of the callee of a call-like node, as the engine reports them. */
-function calleeOf(node: SyntaxNode): { name: string; line: number } | undefined {
+function typeNameNode(type: SyntaxNode): SyntaxNode {
+  let cur = type;
+  if (cur.type === "generic_type") {
+    const inner = cur.namedChildren.find(
+      (c) => c.type === "type_identifier" || c.type === "scoped_type_identifier",
+    );
+    if (inner !== undefined) cur = inner;
+  }
+  if (cur.type === "scoped_type_identifier") {
+    const ids = cur.namedChildren.filter((c) => c.type === "type_identifier");
+    const last = ids[ids.length - 1];
+    if (last !== undefined) cur = last;
+  }
+  return cur;
+}
+
+/** Name, line and column of the callee of a call-like node, matching `collectReferences`. */
+function calleeOf(node: SyntaxNode): { name: string; line: number; column: number } | undefined {
   if (node.type === "method_invocation") {
     const name = node.childForFieldName("name");
-    return name === null ? undefined : { name: name.text, line: name.startPosition.row + 1 };
+    return name === null
+      ? undefined
+      : { name: name.text, line: name.startPosition.row + 1, column: name.startPosition.column };
   }
   if (node.type === "explicit_constructor_invocation") {
     const keyword = node.childForFieldName("constructor");
     return keyword === null
       ? undefined
-      : { name: keyword.text, line: keyword.startPosition.row + 1 };
+      : {
+          name: keyword.text,
+          line: keyword.startPosition.row + 1,
+          column: keyword.startPosition.column,
+        };
   }
   if (node.type === "object_creation_expression") {
     const type = node.childForFieldName("type");
     const hint = typeHint(type);
     if (type === null || hint === undefined) return undefined;
     const name = removeWhitespace(hint).split(".").pop() ?? hint;
-    return { name, line: type.startPosition.row + 1 };
+    const nameNode = typeNameNode(type);
+    return {
+      name,
+      line: nameNode.startPosition.row + 1,
+      column: nameNode.startPosition.column,
+    };
   }
   return undefined;
 }
@@ -233,7 +260,13 @@ function anonymousSupers(node: SyntaxNode): string[] {
 export function collectCallFacts(root: SyntaxNode, lookup: VariableTypeLookup): CallFacts {
   const facts: CallFacts = { args: {}, anonSupers: {}, localTypes: [] };
   const localTypes = new Set<string>();
-  const counts = new Map<string, number>();
+  const collected: Array<{
+    name: string;
+    line: number;
+    column: number;
+    types: string[];
+    supers: string[];
+  }> = [];
   const stack: SyntaxNode[] = [root];
   while (stack.length > 0) {
     const node = stack.pop() as SyntaxNode;
@@ -247,24 +280,30 @@ export function collectCallFacts(root: SyntaxNode, lookup: VariableTypeLookup): 
     const callee = calleeOf(node);
     const args = node.childForFieldName("arguments");
     if (callee !== undefined && args !== null) {
-      const base = `${callee.line}:${callee.name}`;
-      const ordinal = counts.get(base) ?? 0;
-      counts.set(base, ordinal + 1);
-      const key = callArgsKey(callee.line, callee.name, ordinal);
       const types = args.namedChildren
         .filter((c) => !COMMENTS.has(c.type))
         .map((c) => argType(c, lookup));
-      if (types.some((t) => t !== "?")) facts.args[key] = types;
-      if (node.type === "method_invocation" && node.childForFieldName("object") === null) {
-        const supers = anonymousSupers(node);
-        if (supers.length > 0) facts.anonSupers[key] = supers;
-      }
+      const supers =
+        node.type === "method_invocation" && node.childForFieldName("object") === null
+          ? anonymousSupers(node)
+          : [];
+      collected.push({ ...callee, types, supers });
     }
     // Reverse so that popping visits children in document order.
     for (let i = node.namedChildCount - 1; i >= 0; i--) {
       const child = node.namedChild(i);
       if (child !== null) stack.push(child);
     }
+  }
+  collected.sort(comparePositions);
+  const counts = new Map<string, number>();
+  for (const entry of collected) {
+    const base = `${entry.line}:${entry.name}`;
+    const ordinal = counts.get(base) ?? 0;
+    counts.set(base, ordinal + 1);
+    const key = callArgsKey(entry.line, entry.name, ordinal);
+    if (entry.types.some((t) => t !== "?")) facts.args[key] = entry.types;
+    if (entry.supers.length > 0) facts.anonSupers[key] = entry.supers;
   }
   facts.localTypes = [...localTypes].sort();
   return facts;

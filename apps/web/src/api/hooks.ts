@@ -66,8 +66,10 @@ export function useAnalysis(id: string): UseQueryResult<AnalysisRecordDto, ApiEr
   return useQuery<AnalysisRecordDto, ApiError>({
     queryKey: queryKeys.analysis(id),
     queryFn: ({ signal }) => fetchAnalysis(id, signal),
-    // These options receive the query, so polling stops by itself once the status is final.
-    refetchInterval: (query) => (isInProgress(query.state.data?.status) ? 1000 : false),
+    // These options receive the query, so polling stops by itself once the status is final
+    // or the request enters a terminal error state.
+    refetchInterval: (query) =>
+      query.state.status !== "error" && isInProgress(query.state.data?.status) ? 1000 : false,
     staleTime: (query) => (isInProgress(query.state.data?.status) ? 0 : IMMUTABLE),
   });
 }

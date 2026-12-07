@@ -2,6 +2,7 @@ import type { LanguagePlugin, RepoFile, SourceFile } from "@repoatlas/plugin-api
 import type { FileExtraction, RawReference } from "@repoatlas/schema";
 import ts from "typescript";
 import { analyzeTypeScriptProject, computeProjectInfo } from "./analyze.ts";
+import { walkPreOrder } from "./ast-walk.ts";
 import { collectDefinitions } from "./definitions.ts";
 import { collectImports } from "./imports.ts";
 import { isSupportedSource, languageOfSource } from "./source-kinds.ts";
@@ -12,7 +13,7 @@ async function extractSingleFile(file: SourceFile): Promise<FileExtraction> {
   const { definitions, localIdByDecl } = collectDefinitions(sf, file.path);
 
   const references: RawReference[] = [];
-  const visit = (node: ts.Node): void => {
+  walkPreOrder(sf, (node) => {
     if (ts.isCallExpression(node)) {
       const expr = node.expression;
       let from: string | undefined;
@@ -49,9 +50,8 @@ async function extractSingleFile(file: SourceFile): Promise<FileExtraction> {
         references.push(ref);
       }
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
+    return undefined;
+  });
 
   // `parseDiagnostics` is an internal field of SourceFile (the parser's own syntax errors).
   const internal = sf as unknown as { parseDiagnostics?: readonly unknown[] };

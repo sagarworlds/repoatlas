@@ -249,7 +249,7 @@ function resolveWithReceiver(
   }
 
   // `Foo.class.getName()`: a method of java.lang.Class.
-  if (receiver !== undefined && /.class$/.test(receiver.trimEnd())) return EXTERNAL_RESULT;
+  if (receiver !== undefined && /\.\s*class$/.test(receiver.trimEnd())) return EXTERNAL_RESULT;
   if (ref.receiverTypeHint !== undefined && env.localTypes.has(ref.receiverTypeHint)) {
     return EXTERNAL_RESULT;
   }

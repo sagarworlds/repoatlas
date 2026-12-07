@@ -74,8 +74,8 @@ export function DepsTab(props: { analysisId: string; analysis: AnalysisRecordDto
     );
   }
   const model = deps.data ? buildDepsModel(deps.data, centerPath, params.depth) : undefined;
-  // `model` is also undefined while the previous file's data is still shown as placeholder.
-  if (deps.isPending || !model) {
+  // Wait for fresh data whenever placeholderData from the previous center file is active.
+  if (deps.isPending || deps.isPlaceholderData || !model) {
     return (
       <Message title="Loading dependencies…" role="status" testId="deps-loading">
         <p>Fetching imports.</p>

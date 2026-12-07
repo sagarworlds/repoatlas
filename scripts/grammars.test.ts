@@ -64,4 +64,12 @@ describe("renderEnvDefaultsBanner", () => {
     expect(banner).toContain("queries/php");
     expect(banner).toContain("queries/ruby");
   });
+
+  it("loads .env relative to baseDir before defaulting grammar and query vars", () => {
+    const banner = renderEnvDefaultsBanner();
+    const envIdx = banner.indexOf("process.loadEnvFile");
+    const loopIdx = banner.indexOf("process.env[name]");
+    expect(envIdx).toBeGreaterThan(0);
+    expect(loopIdx).toBeGreaterThan(envIdx);
+  });
 });

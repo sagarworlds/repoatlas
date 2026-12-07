@@ -25,7 +25,7 @@ function looksLikeRepoPath(file: string): boolean {
 
 function isInside(root: string, candidate: string): boolean {
   const rel = path.relative(root, candidate);
-  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+  return rel !== "" && rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
 export function registerSourceRoutes(app: ZodApp, ctx: RouteContext): void {

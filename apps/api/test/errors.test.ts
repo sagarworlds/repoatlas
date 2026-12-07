@@ -373,4 +373,21 @@ describe("source endpoint security", () => {
     const res = await get(t, `/api/analyses/${id}/source?file=src/ghost.ts`);
     expect(res.statusCode).toBe(404);
   });
+
+  it("allows valid repository files whose name begins with '..'", async () => {
+    const repo = await makeRepoDir({ "..foo.ts": "export const ok = 1;\n" });
+    const app = await makeTestApp({ repoDir: repo.dir });
+    try {
+      const doneId = await analyzeAndWait(app);
+      const res = await get(
+        app,
+        `/api/analyses/${doneId}/source?file=${encodeURIComponent("..foo.ts")}`,
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.json().content).toContain("export const ok = 1;");
+    } finally {
+      await app.cleanup();
+      await repo.cleanup();
+    }
+  });
 });

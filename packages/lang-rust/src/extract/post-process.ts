@@ -6,7 +6,7 @@ import type {
   RawReference,
 } from "@repoatlas/schema";
 import { disambiguateLocalIds } from "@repoatlas/schema";
-import { findEnclosingRanges, type SyntaxTree } from "@repoatlas/treesitter";
+import { findEnclosingRanges, type SyntaxNode, type SyntaxTree } from "@repoatlas/treesitter";
 import { collectRustFacts, type RustDefFacts } from "./tree-facts.ts";
 
 function isRustTestPath(filePath: string): boolean {
@@ -39,6 +39,31 @@ function buildNormalizedImports(facts: ReturnType<typeof collectRustFacts>): Raw
     }
   }
   return imports;
+}
+
+function collectSelfScopedCallLines(root: SyntaxNode): Set<string> {
+  const out = new Set<string>();
+  const stack: SyntaxNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === undefined) continue;
+    if (node.type === "call_expression") {
+      let fn = node.childForFieldName("function");
+      if (fn?.type === "generic_function") fn = fn.childForFieldName("function");
+      if (fn?.type === "scoped_identifier") {
+        const pathNode = fn.childForFieldName("path");
+        const nameNode = fn.childForFieldName("name");
+        if (pathNode?.text === "self" && nameNode !== null) {
+          out.add(`${nameNode.startPosition.row + 1}:${nameNode.text}`);
+        }
+      }
+    }
+    for (let i = node.namedChildren.length - 1; i >= 0; i--) {
+      const child = node.namedChildren[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
+  return out;
 }
 
 /**
@@ -151,13 +176,22 @@ export function postProcessRust(
     return updated;
   });
 
-  // Update fromLocalId on engine references after impl/mod localId rewrites.
+  const selfScopedCalls = collectSelfScopedCallLines(tree.rootNode);
+  // Update fromLocalId on engine references after impl/mod localId rewrites,
+  // and distinguish `self::fn()` scoped module calls from `self.m()` method calls.
   const remappedRefs: RawReference[] = ex.references.map((ref) => {
-    if (ref.fromLocalId === undefined) return ref;
-    const mapped = idRemap.get(ref.fromLocalId);
-    return mapped === undefined || mapped === ref.fromLocalId
-      ? ref
-      : { ...ref, fromLocalId: mapped };
+    const mapped = ref.fromLocalId === undefined ? undefined : idRemap.get(ref.fromLocalId);
+    const nextFrom = mapped === undefined ? ref.fromLocalId : mapped;
+    const isSelfScoped =
+      ref.kind === "call" &&
+      ref.receiver === "self" &&
+      selfScopedCalls.has(`${ref.line}:${ref.name}`);
+    if (nextFrom === ref.fromLocalId && !isSelfScoped) return ref;
+    return {
+      ...ref,
+      ...(nextFrom !== undefined ? { fromLocalId: nextFrom } : {}),
+      ...(isSelfScoped ? { receiverKind: "identifier" as const } : {}),
+    };
   });
 
   const typeOwnerIdx = findEnclosingRanges(

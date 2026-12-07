@@ -118,6 +118,12 @@ describe("run", () => {
     expect(err).not.toContain(SECRET_TOKEN);
   });
 
+  it("rejects traversal segments in --ref without touching the network", async () => {
+    const { code, err } = await runCli(["acme/repo", "--ref", "../../users/octocat"]);
+    expect(code).toBe(2);
+    expect(err).toContain("INVALID_REPO_URL");
+  });
+
   it("returns 1 and usage for a usage error", async () => {
     const { code, err } = await runCli([]);
     expect(code).toBe(1);

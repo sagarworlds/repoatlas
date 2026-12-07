@@ -14,12 +14,20 @@ export type ChainResult =
 export function parseChain(text: string): ChainSegment[] | undefined {
   const segments: ChainSegment[] = [];
   let i = 0;
+  const skipSpace = (): void => {
+    while (i < text.length && /\s/.test(text.charAt(i))) i++;
+  };
   while (i < text.length) {
-    if (text.charAt(i) === ".") i++;
+    skipSpace();
+    if (text.charAt(i) === ".") {
+      i++;
+      skipSpace();
+    }
     const nameStart = i;
     while (i < text.length && /[A-Za-z0-9_]/.test(text.charAt(i))) i++;
     const name = text.slice(nameStart, i);
     if (name === "") return undefined;
+    skipSpace();
     // Skip generic type argument lists `<...>` if present
     if (text.charAt(i) === "<") {
       let depth = 0;
@@ -36,6 +44,7 @@ export function parseChain(text: string): ChainSegment[] | undefined {
         i++;
       }
       if (depth !== 0) return undefined;
+      skipSpace();
     }
     // Optional conditional access `?.`
     if (text.charAt(i) === "?" && text.charAt(i + 1) === ".") {
@@ -69,6 +78,7 @@ export function parseChain(text: string): ChainSegment[] | undefined {
       }
       if (depth !== 0) return undefined;
       segments.push({ kind: "call", name });
+      skipSpace();
       if (text.charAt(i) === "?") i++;
     } else {
       segments.push({ kind: "id", name });

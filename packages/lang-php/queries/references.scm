@@ -1,11 +1,14 @@
 ; PHP references (capture conventions: packages/treesitter/README.md).
 
-; function call: foo(...) or \App\foo(...)
+; function call: foo(...) or \App\foo(...) or \foo(...)
 (function_call_expression
   function: [
     (name) @name
     (qualified_name
       prefix: (namespace_name) @receiver
+      (name) @name)
+    (qualified_name
+      prefix: "\\" @receiver
       (name) @name)
   ]
   arguments: (arguments) @args) @reference.call
@@ -28,12 +31,15 @@
   name: (name) @name
   arguments: (arguments) @args) @reference.call
 
-; instantiation: new User(...) or new \App\Models\User(...)
+; instantiation: new User(...) or new \App\Models\User(...) or new \stdClass(...)
 (object_creation_expression
   [
     (name) @name
     (qualified_name
       prefix: (namespace_name) @receiver
+      (name) @name)
+    (qualified_name
+      prefix: "\\" @receiver
       (name) @name)
   ]
   arguments: (arguments)? @args) @reference.instantiate
@@ -46,6 +52,9 @@
       (qualified_name
         prefix: (namespace_name) @receiver
         (name) @name)
+      (qualified_name
+        prefix: "\\" @receiver
+        (name) @name)
     ])) @reference.extends
 
 (interface_declaration
@@ -55,6 +64,9 @@
       (qualified_name
         prefix: (namespace_name) @receiver
         (name) @name)
+      (qualified_name
+        prefix: "\\" @receiver
+        (name) @name)
     ])) @reference.extends
 
 ; implements on class or enum
@@ -63,5 +75,8 @@
     (name) @name
     (qualified_name
       prefix: (namespace_name) @receiver
+      (name) @name)
+    (qualified_name
+      prefix: "\\" @receiver
       (name) @name)
   ]) @reference.implements

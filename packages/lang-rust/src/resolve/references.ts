@@ -2,7 +2,12 @@ import type { ResolvedRef } from "@repoatlas/plugin-api";
 import { isStoplisted, nameMatchCandidates } from "@repoatlas/plugin-api";
 import type { FileExtraction, RawReference } from "@repoatlas/schema";
 import { symbolId } from "@repoatlas/schema";
-import { definitionModPath, type RustMethodInfo, type RustTypeInfo } from "./model.ts";
+import {
+  definitionModPath,
+  implOwnerKey,
+  type RustMethodInfo,
+  type RustTypeInfo,
+} from "./model.ts";
 import { fileModKey, type ModuleNode } from "./modules.ts";
 import { RUST_STOPLIST } from "./rust-names.ts";
 import { type ResolveState, resolveRustPath } from "./scope.ts";
@@ -43,7 +48,7 @@ function enclosingImplType(
   if (def === undefined) return undefined;
   const implKey =
     typeof def.meta?.["rust.implKey"] === "string" ? def.meta["rust.implKey"] : undefined;
-  if (implKey !== undefined) return state.implOwners.get(implKey);
+  if (implKey !== undefined) return state.implOwners.get(implOwnerKey(extraction.file, implKey));
   if (def.parentLocalId !== undefined) {
     return state.model.byId.get(symbolId(extraction.file, def.parentLocalId));
   }
@@ -140,6 +145,16 @@ export function resolveRustReference(
   }
 
   if (ref.kind === "instantiate") {
+    if ((ref.receiver === undefined && ref.name === "Self") || ref.receiver === "Self") {
+      if (implOwner !== undefined) {
+        return {
+          targets: [{ nodeId: implOwner.id, confidence: "inferred" }],
+          asReference: true,
+          step: "self",
+        };
+      }
+      return scope?.hasExternalGlob === true ? EXTERNAL_RESULT : NO_CANDIDATE;
+    }
     const pathText = ref.receiver === undefined ? ref.name : `${ref.receiver}::${ref.name}`;
     const hit = lookupTypeInScope(state, mod, pathText);
     if (hit.kind === "type") {

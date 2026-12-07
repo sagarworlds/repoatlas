@@ -79,7 +79,7 @@ export function hierarchyOf(state: ResolveState, cls: TypeInfo): TypeInfo[] {
   const order: TypeInfo[] = [];
   const seen = new Set<string>();
   const visit = (c: TypeInfo, depth: number): void => {
-    if (depth > 32) return;
+    if (seen.has(c.id) || depth > 32) return;
     for (const part of partialPeers(state.model, c)) {
       if (seen.has(part.id)) continue;
       seen.add(part.id);

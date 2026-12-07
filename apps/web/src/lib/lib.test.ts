@@ -21,16 +21,31 @@ describe("parseRepoInput", () => {
     });
   });
 
-  it("accepts full urls, .git suffixes and tree urls", () => {
-    for (const text of [
-      "https://github.com/pmndrs/zustand",
-      "https://github.com/pmndrs/zustand.git",
-      "https://www.github.com/pmndrs/zustand/tree/main/src",
-      "github.com/pmndrs/zustand",
-    ]) {
-      const r = parseRepoInput(text);
-      expect(r).toMatchObject({ ok: true, owner: "pmndrs", repo: "zustand" });
-    }
+  it("accepts full urls, .git suffixes and tree urls, normalizing to canonical github.com", () => {
+    expect(parseRepoInput("https://github.com/pmndrs/zustand")).toEqual({
+      ok: true,
+      owner: "pmndrs",
+      repo: "zustand",
+      repoUrl: "https://github.com/pmndrs/zustand",
+    });
+    expect(parseRepoInput("https://github.com/pmndrs/zustand.git")).toEqual({
+      ok: true,
+      owner: "pmndrs",
+      repo: "zustand",
+      repoUrl: "https://github.com/pmndrs/zustand",
+    });
+    expect(parseRepoInput("https://www.github.com/pmndrs/zustand/tree/main/src")).toEqual({
+      ok: true,
+      owner: "pmndrs",
+      repo: "zustand",
+      repoUrl: "https://github.com/pmndrs/zustand/tree/main/src",
+    });
+    expect(parseRepoInput("github.com/pmndrs/zustand")).toEqual({
+      ok: true,
+      owner: "pmndrs",
+      repo: "zustand",
+      repoUrl: "https://github.com/pmndrs/zustand",
+    });
   });
 
   it("rejects other hosts, schemes and malformed input", () => {
@@ -45,6 +60,10 @@ describe("parseRepoInput", () => {
       "https://github.com.evil.com/a/b",
       "https://user:pw@github.com/a/b",
       "https://gitlab.com/a/b",
+      "https://github.com:443/a/b",
+      "https://github.com/a/b/blob/main/README.md",
+      "https://github.com/a/b?tab=readme",
+      "https://github.com/a/b#top",
       "a b/c",
       "-bad/repo",
       "owner/..",
