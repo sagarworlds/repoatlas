@@ -5,7 +5,7 @@ import type {
   RawImport,
   RawReference,
 } from "@repoatlas/schema";
-import { findEnclosingRanges, type SyntaxTree } from "@repoatlas/treesitter";
+import { findEnclosingRanges, type SyntaxNode, type SyntaxTree } from "@repoatlas/treesitter";
 import { collectPhpFacts, type PhpDefFacts } from "./tree-facts.ts";
 
 function isPhpTestPath(filePath: string): boolean {
@@ -28,8 +28,74 @@ function buildNormalizedImports(facts: ReturnType<typeof collectPhpFacts>): RawI
   });
 }
 
+const QUALIFIED_REF_PARENTS = new Set([
+  "function_call_expression",
+  "object_creation_expression",
+  "base_clause",
+  "class_interface_clause",
+]);
+
+function collectQualifiedRefs(root: SyntaxNode): {
+  absFlags: Map<string, boolean[]>;
+  qualifiedFnCalls: Set<string>;
+} {
+  const absFlags = new Map<string, boolean[]>();
+  const qualifiedFnCalls = new Set<string>();
+  const stack: SyntaxNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === undefined) continue;
+    if (
+      node.type === "qualified_name" &&
+      node.parent !== null &&
+      QUALIFIED_REF_PARENTS.has(node.parent.type)
+    ) {
+      const hasNs = node.namedChildren.some((c) => c.type === "namespace_name");
+      const nameNode = node.namedChildren.find((c) => c.type === "name");
+      if (hasNs && nameNode !== undefined) {
+        const key = `${nameNode.startPosition.row + 1}:${nameNode.text}`;
+        const list = absFlags.get(key) ?? [];
+        list.push(node.text.trimStart().startsWith("\\"));
+        absFlags.set(key, list);
+      }
+      if (node.parent.type === "function_call_expression" && nameNode !== undefined) {
+        const clean = node.text.replace(/\s+/g, "");
+        const idx = clean.lastIndexOf("\\");
+        const recv = idx === 0 ? "\\" : idx > 0 ? clean.slice(0, idx) : "";
+        qualifiedFnCalls.add(`${nameNode.startPosition.row + 1}:${recv}:${nameNode.text}`);
+      }
+    }
+    for (let i = node.namedChildren.length - 1; i >= 0; i--) {
+      const child = node.namedChildren[i];
+      if (child !== undefined) stack.push(child);
+    }
+  }
+  return { absFlags, qualifiedFnCalls };
+}
+
 export function postProcessPhp(ex: FileExtraction, tree: SyntaxTree, _src: string): FileExtraction {
   const facts = collectPhpFacts(tree.rootNode);
+  const { absFlags, qualifiedFnCalls } = collectQualifiedRefs(tree.rootNode);
+  const references = ex.references.map((ref) => {
+    if (
+      ref.receiver === undefined ||
+      ref.receiver.startsWith("$") ||
+      ref.receiver.startsWith("\\")
+    ) {
+      return ref;
+    }
+    const isQualifiedKind =
+      ref.kind === "instantiate" ||
+      ref.kind === "extends" ||
+      ref.kind === "implements" ||
+      (ref.kind === "call" && !ref.receiver.includes("->"));
+    if (!isQualifiedKind) return ref;
+    const isAbs = absFlags.get(`${ref.line}:${ref.name}`)?.shift();
+    if (isAbs === true) {
+      return { ...ref, receiver: `\\${ref.receiver}` };
+    }
+    return ref;
+  });
   const fileIsTest = isPhpTestPath(ex.file);
 
   const byKey = new Map<string, PhpDefFacts[]>();
@@ -73,7 +139,9 @@ export function postProcessPhp(ex: FileExtraction, tree: SyntaxTree, _src: strin
     const ref: RawReference = { line: t.line, kind: "extends", name: t.name };
     if (t.receiver !== undefined) {
       ref.receiver = t.receiver;
-      ref.receiverKind = t.receiver.includes("\\") ? "member-chain" : "identifier";
+      ref.receiverKind = t.receiver.replace(/^\\+/, "").includes("\\")
+        ? "member-chain"
+        : "identifier";
     }
     if (fromLocalId !== undefined) ref.fromLocalId = fromLocalId;
     return ref;
@@ -93,7 +161,9 @@ export function postProcessPhp(ex: FileExtraction, tree: SyntaxTree, _src: strin
     const ref: RawReference = { line: draft.line, kind: "type", name: draft.name };
     if (draft.receiver !== undefined) {
       ref.receiver = draft.receiver;
-      ref.receiverKind = draft.receiver.includes("\\") ? "member-chain" : "identifier";
+      ref.receiverKind = draft.receiver.replace(/^\\+/, "").includes("\\")
+        ? "member-chain"
+        : "identifier";
     }
     if (fromLocalId !== undefined) ref.fromLocalId = fromLocalId;
     typeRefs.push(ref);
@@ -115,13 +185,14 @@ export function postProcessPhp(ex: FileExtraction, tree: SyntaxTree, _src: strin
   if (facts.namespaces.length > 0) meta["php.namespaces"] = facts.namespaces;
   if (facts.uses.length > 0) meta["php.uses"] = facts.uses;
   if (Object.keys(localTypes).length > 0) meta["php.localTypes"] = localTypes;
+  if (qualifiedFnCalls.size > 0) meta["php.qualifiedFnCalls"] = [...qualifiedFnCalls];
   if (fileIsTest || definitions.some((d) => d.meta?.isTest === true)) meta.isTest = true;
 
   return {
     ...ex,
     definitions,
     imports: buildNormalizedImports(facts),
-    references: [...ex.references, ...traitRefs, ...typeRefs],
+    references: [...references, ...traitRefs, ...typeRefs],
     meta,
   };
 }

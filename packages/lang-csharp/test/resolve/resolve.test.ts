@@ -115,4 +115,100 @@ public class Runner {
     ).toBe(true);
     expect(result.unresolved).toEqual([]);
   });
+
+  it("handles cyclic and diamond inheritance without exponential recursion", async () => {
+    const files: Record<string, string> = {
+      "App.csproj": `<Project Sdk="Microsoft.NET.Sdk"></Project>`,
+      "Cycles.cs": `
+namespace Demo;
+public interface I1 : I2, I3 { void Ping(); }
+public interface I2 : I1, I3 {}
+public interface I3 : I1, I2 {}
+public class Runner {
+  private readonly I1 _item;
+  public void Run() {
+    _item.Ping();
+  }
+}
+`,
+    };
+    const extractions = await Promise.all(
+      Object.entries(files)
+        .filter(([p]) => p.endsWith(".cs"))
+        .map(([p, content]) => extractCSharp({ path: p, content })),
+    );
+    const repo = buildRepoView(files);
+    const info = await csharpPrepare({
+      files: [],
+      allFiles: Object.entries(files).map(([p, c]) => ({ path: p, bytes: c.length })),
+      repo,
+    });
+    const { result } = await resolveCSharpDetailed({
+      extractions,
+      index: buildIndex(extractions),
+      info,
+      repo,
+    });
+    expect(
+      result.edges.some(
+        (e) => e.src === "sym:Cycles.cs#Runner.Run" && e.dst === "sym:Cycles.cs#I1.Ping",
+      ),
+    ).toBe(true);
+  });
+
+  it("resolves multi-line method chains and cross-file partial class overloads", async () => {
+    const files: Record<string, string> = {
+      "App.csproj": `<Project Sdk="Microsoft.NET.Sdk"></Project>`,
+      "Svc.A.cs": `
+namespace Demo;
+public class User { public void Save() {} }
+public partial class Svc {
+  public User Find(int id) => new User();
+  public void Save(int id) {}
+}
+`,
+      "Svc.B.cs": `
+namespace Demo;
+public partial class Svc {
+  public void Save(string a, string b) {}
+}
+`,
+      "Caller.cs": `
+namespace Demo;
+public class Caller {
+  private readonly Svc _svc;
+  public void Go() {
+    _svc
+      .Find(1)
+      .Save();
+    _svc.Save("x", "y");
+  }
+}
+`,
+    };
+    const extractions = await Promise.all(
+      Object.entries(files)
+        .filter(([p]) => p.endsWith(".cs"))
+        .map(([p, content]) => extractCSharp({ path: p, content })),
+    );
+    const repo = buildRepoView(files);
+    const info = await csharpPrepare({
+      files: [],
+      allFiles: Object.entries(files).map(([p, c]) => ({ path: p, bytes: c.length })),
+      repo,
+    });
+    const { result } = await resolveCSharpDetailed({
+      extractions,
+      index: buildIndex(extractions),
+      info,
+      repo,
+    });
+
+    const goCalls = result.edges.filter(
+      (e) => e.src === "sym:Caller.cs#Caller.Go" && e.kind === "calls",
+    );
+    expect(goCalls.some((e) => e.dst === "sym:Svc.A.cs#User.Save")).toBe(true);
+    expect(goCalls.some((e) => e.dst === "sym:Svc.B.cs#Svc.Save")).toBe(true);
+    expect(goCalls.some((e) => e.dst === "sym:Svc.A.cs#Svc.Save")).toBe(false);
+  });
 });

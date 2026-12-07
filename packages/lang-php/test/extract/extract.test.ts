@@ -63,4 +63,17 @@ class AuthService extends BaseService {
       true,
     );
   });
+
+  it("retains namespace metadata on conditionally defined functions", async () => {
+    const content = `<?php
+namespace App\\Util;
+
+if (!function_exists('cond_helper')) {
+  function cond_helper(): void {}
+}
+`;
+    const ex = await extractPhp({ path: "src/cond.php", content });
+    const fn = ex.definitions.find((d) => d.localId === "cond_helper");
+    expect(fn?.meta?.["php.namespace"]).toBe("App\\Util");
+  });
 });

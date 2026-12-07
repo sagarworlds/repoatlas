@@ -51,9 +51,10 @@ function normalizeNs(raw: string): string {
 }
 
 function splitPhpName(raw: string): { receiver: string | undefined; name: string } {
-  const clean = raw.replace(/\s+/g, "").replace(/^\\+/, "");
+  const clean = raw.replace(/\s+/g, "");
   const idx = clean.lastIndexOf("\\");
   if (idx < 0) return { receiver: undefined, name: clean };
+  if (idx === 0) return { receiver: "\\", name: clean.slice(1) };
   return { receiver: clean.slice(0, idx), name: clean.slice(idx + 1) };
 }
 
@@ -97,13 +98,20 @@ function collectClassFields(classNode: SyntaxNode): Record<string, string> {
   return fields;
 }
 
+function useKindOf(node: SyntaxNode, fallback: PhpUseFact["kind"]): PhpUseFact["kind"] {
+  const typeNode = node.childForFieldName("type");
+  if (typeNode?.type === "function") return "function";
+  if (typeNode?.type === "const") return "const";
+  for (const c of node.children) {
+    if (!c.isNamed && c.type === "function") return "function";
+    if (!c.isNamed && c.type === "const") return "const";
+  }
+  return fallback;
+}
+
 function parseNamespaceUse(node: SyntaxNode, ns: string, out: PhpUseFact[]): void {
   const line = node.startPosition.row + 1;
-  let kind: PhpUseFact["kind"] = "class";
-  for (const c of node.children) {
-    if (!c.isNamed && c.type === "function") kind = "function";
-    else if (!c.isNamed && c.type === "const") kind = "const";
-  }
+  const outerKind = useKindOf(node, "class");
 
   const group = node.childForFieldName("body");
   if (group?.type === "namespace_use_group") {
@@ -118,7 +126,12 @@ function parseNamespaceUse(node: SyntaxNode, ns: string, out: PhpUseFact[]): voi
       const aliasNode = clause.childForFieldName("alias");
       const sub = normalizeNs(targetNode.text);
       const target = prefix === "" ? sub : `${prefix}\\${sub}`;
-      const fact: PhpUseFact = { line, target, kind, namespace: ns };
+      const fact: PhpUseFact = {
+        line,
+        target,
+        kind: useKindOf(clause, outerKind),
+        namespace: ns,
+      };
       if (aliasNode !== null) fact.alias = aliasNode.text;
       out.push(fact);
     }
@@ -137,7 +150,7 @@ function parseNamespaceUse(node: SyntaxNode, ns: string, out: PhpUseFact[]): voi
     const fact: PhpUseFact = {
       line,
       target: normalizeNs(targetNode.text),
-      kind,
+      kind: useKindOf(clause, outerKind),
       namespace: ns,
     };
     if (aliasNode !== null) fact.alias = aliasNode.text;
@@ -300,6 +313,17 @@ export function collectPhpFacts(root: SyntaxNode): PhpFileFacts {
           returns: extractPhpTypeName(retNode),
           fields: {},
         });
+      } else if (
+        child.type === "if_statement" ||
+        child.type === "else_clause" ||
+        child.type === "else_if_clause" ||
+        child.type === "compound_statement" ||
+        child.type === "switch_statement" ||
+        child.type === "case_statement" ||
+        child.type === "default_statement" ||
+        child.type === "colon_block"
+      ) {
+        visitNodes(child, activeNs);
       }
     }
   };

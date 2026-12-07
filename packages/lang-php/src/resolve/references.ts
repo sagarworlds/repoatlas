@@ -3,7 +3,7 @@ import { isStoplisted, nameMatchCandidates } from "@repoatlas/plugin-api";
 import type { FileExtraction, RawReference } from "@repoatlas/schema";
 import { symbolId } from "@repoatlas/schema";
 import type { PhpMethodInfo, PhpTypeInfo } from "./model.ts";
-import { PHP_BUILTIN_FUNCTIONS, PHP_STOPLIST } from "./php-names.ts";
+import { externalKeyForPhp, PHP_BUILTIN_FUNCTIONS, PHP_STOPLIST } from "./php-names.ts";
 import {
   type FileScope,
   hierarchyOf,
@@ -41,6 +41,12 @@ function findMethod(
     if (m !== undefined) return m;
   }
   return undefined;
+}
+
+function joinPhpName(receiver: string | undefined, name: string): string {
+  if (receiver === undefined) return name;
+  if (receiver === "\\") return `\\${name}`;
+  return `${receiver}\\${name}`;
 }
 
 function nameMatch(state: ResolveState, ref: RawReference, hasReceiver: boolean): ResolvedRef {
@@ -118,7 +124,7 @@ export function resolvePhpReference(
   const ns = ownClass?.namespace ?? scope.primaryNamespace;
 
   if (ref.kind === "extends" || ref.kind === "implements" || ref.kind === "type") {
-    const text = ref.receiver === undefined ? ref.name : `${ref.receiver}\\${ref.name}`;
+    const text = joinPhpName(ref.receiver, ref.name);
     const hit = lookupPhpType(state, scope, ns, text);
     if (hit.kind === "type") {
       return { targets: [{ nodeId: hit.cls.id, confidence: "inferred" }], step: "type-name" };
@@ -128,7 +134,7 @@ export function resolvePhpReference(
   }
 
   if (ref.kind === "instantiate") {
-    const text = ref.receiver === undefined ? ref.name : `${ref.receiver}\\${ref.name}`;
+    const text = joinPhpName(ref.receiver, ref.name);
     const hit = lookupPhpType(state, scope, ns, text);
     if (hit.kind === "external") return EXTERNAL_RESULT;
     if (hit.kind === "type") {
@@ -167,22 +173,57 @@ export function resolvePhpReference(
     return ownClass.opaqueSupers ? EXTERNAL_RESULT : NO_CANDIDATE;
   }
 
-  // Function call (`helper_fn()` or `\App\Helpers\helper_fn()`)
-  if (
-    !hasReceiver ||
-    (ref.receiver !== undefined &&
-      !ref.receiver.startsWith("$") &&
-      ref.receiver.includes("\\") &&
-      ref.name.charAt(0) === ref.name.charAt(0).toLowerCase())
-  ) {
-    if (ref.receiver !== undefined) {
-      const fqn = `${ref.receiver.replace(/^\\+/, "")}\\${ref.name}`;
+  // Qualified function call (`\App\Helpers\helper_fn()`, `\strlen()`, `Sub\helper_fn()`)
+  const qualifiedFns = Array.isArray(extraction.meta?.["php.qualifiedFnCalls"])
+    ? extraction.meta["php.qualifiedFnCalls"]
+    : [];
+  const isQualifiedFn =
+    ref.receiver !== undefined &&
+    !ref.receiver.startsWith("$") &&
+    !ref.receiver.includes("->") &&
+    (qualifiedFns.includes(`${ref.line}:${ref.receiver}:${ref.name}`) ||
+      (ref.receiver.includes("\\") && ref.name.charAt(0) === ref.name.charAt(0).toLowerCase()));
+
+  if (isQualifiedFn && ref.receiver !== undefined) {
+    if (ref.receiver.startsWith("\\")) {
+      const prefix = ref.receiver.replace(/^\\+|\\+$/g, "");
+      const fqn = prefix === "" ? ref.name : `${prefix}\\${ref.name}`;
       const fn = state.model.fnsByFqn.get(fqn);
       if (fn !== undefined) {
         return { targets: [{ nodeId: fn.id, confidence: "inferred" }], step: "binding" };
       }
+      if (prefix === "" && PHP_BUILTIN_FUNCTIONS.has(ref.name)) return EXTERNAL_RESULT;
+      const ext = externalKeyForPhp(fqn, state.requirePackages);
+      return ext !== undefined || scope.hasExternalUse ? EXTERNAL_RESULT : NO_CANDIDATE;
     }
-    if (PHP_BUILTIN_FUNCTIONS.has(ref.name)) return EXTERNAL_RESULT;
+    const segs = ref.receiver.split("\\");
+    const alias = scope.aliases.get(segs[0] ?? "");
+    if (alias !== undefined) {
+      if (alias.target.kind === "external") return EXTERNAL_RESULT;
+      if (alias.target.kind === "namespace") {
+        const tail = segs.slice(1).join("\\");
+        const aliasedFqn =
+          tail === ""
+            ? `${alias.target.ns}\\${ref.name}`
+            : `${alias.target.ns}\\${tail}\\${ref.name}`;
+        const hit = state.model.fnsByFqn.get(aliasedFqn);
+        if (hit !== undefined) {
+          return { targets: [{ nodeId: hit.id, confidence: "inferred" }], step: "binding" };
+        }
+      }
+    }
+    const relFqn =
+      ns === "" ? `${ref.receiver}\\${ref.name}` : `${ns}\\${ref.receiver}\\${ref.name}`;
+    const relHit = state.model.fnsByFqn.get(relFqn);
+    if (relHit !== undefined) {
+      return { targets: [{ nodeId: relHit.id, confidence: "inferred" }], step: "same-scope" };
+    }
+    const ext = externalKeyForPhp(relFqn, state.requirePackages);
+    return ext !== undefined || scope.hasExternalUse ? EXTERNAL_RESULT : NO_CANDIDATE;
+  }
+
+  // Unqualified function call (`helper_fn()`): namespace -> use function -> builtin -> global -> name-match
+  if (!hasReceiver) {
     const inNs = state.model.fnsByNs.get(ns)?.get(ref.name);
     if (inNs !== undefined) {
       return { targets: [{ nodeId: inNs.id, confidence: "inferred" }], step: "same-scope" };
@@ -192,6 +233,7 @@ export function resolvePhpReference(
       if ("external" in aliased) return EXTERNAL_RESULT;
       return { targets: [{ nodeId: aliased.id, confidence: "inferred" }], step: "binding" };
     }
+    if (PHP_BUILTIN_FUNCTIONS.has(ref.name)) return EXTERNAL_RESULT;
     const globalFn = state.model.fnsByNs.get("")?.get(ref.name);
     if (globalFn !== undefined) {
       return { targets: [{ nodeId: globalFn.id, confidence: "inferred" }], step: "same-scope" };

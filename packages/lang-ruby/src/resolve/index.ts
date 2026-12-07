@@ -63,13 +63,13 @@ function resolveRequireTarget(
   fromFile: string,
   req: RubyRequireFact,
   existingFiles: ReadonlySet<string>,
-): { kind: "file"; file: string } | { kind: "external"; gem: string } {
+): { kind: "file"; file: string } | { kind: "external"; gem: string } | { kind: "unresolved" } {
   const withRb = req.specifier.endsWith(".rb") ? req.specifier : `${req.specifier}.rb`;
   if (req.kind === "require_relative" || req.specifier.startsWith(".")) {
     const dir = dirOf(fromFile);
     const candidate = normalizePosix(dir === "" ? withRb : `${dir}/${withRb}`);
     if (existingFiles.has(candidate)) return { kind: "file", file: candidate };
-    return { kind: "external", gem: externalGemKey(req.specifier) };
+    return { kind: "unresolved" };
   }
   for (const base of ["lib", "app", ""]) {
     const candidate = base === "" ? withRb : `${base}/${withRb}`;
@@ -155,7 +155,7 @@ export async function resolveRubyDetailed(input: ResolveInput): Promise<RubyReso
             line: req.line,
           });
         }
-      } else {
+      } else if (target.kind === "external") {
         hasExternalRequires.add(ex.file);
         const dst = externalId("rubygems", target.gem);
         const key = `${src}\u0000${dst}`;

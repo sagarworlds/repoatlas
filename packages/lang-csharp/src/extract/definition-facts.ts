@@ -142,6 +142,22 @@ function recordFieldType(
   fields[name] = stripped;
 }
 
+const PREPROC_BLOCKS = new Set(["preproc_if", "preproc_elif", "preproc_else"]);
+
+function expandPreprocNodes(container: SyntaxNode): SyntaxNode[] {
+  const out: SyntaxNode[] = [];
+  const walk = (node: SyntaxNode): void => {
+    const cond = node.childForFieldName("condition");
+    for (const child of node.namedChildren) {
+      if (cond !== null && child.id === cond.id) continue;
+      if (PREPROC_BLOCKS.has(child.type)) walk(child);
+      else out.push(child);
+    }
+  };
+  walk(container);
+  return out;
+}
+
 function collectTypeFields(typeNode: SyntaxNode): Record<string, string> {
   const fields: Record<string, string> = {};
   if (typeNode.type === "record_declaration") {
@@ -154,7 +170,7 @@ function collectTypeFields(typeNode: SyntaxNode): Record<string, string> {
   }
   const body = typeNode.childForFieldName("body");
   if (body === null) return fields;
-  for (const member of body.namedChildren) {
+  for (const member of expandPreprocNodes(body)) {
     if (member.type === "field_declaration") {
       const varDecl = member.namedChildren.find((c) => c.type === "variable_declaration");
       if (varDecl === undefined) continue;
@@ -213,7 +229,7 @@ export function collectCSharpFacts(root: SyntaxNode): CSharpFileFacts {
     });
     const body = node.childForFieldName("body");
     if (body === null) return;
-    for (const member of body.namedChildren) {
+    for (const member of expandPreprocNodes(body)) {
       if (TYPE_KINDS[member.type] !== undefined) {
         visitType(member, ns, typeKind);
       } else if (MEMBER_NODE_TYPES.has(member.type)) {
@@ -244,7 +260,7 @@ export function collectCSharpFacts(root: SyntaxNode): CSharpFileFacts {
   };
 
   const visitNamespaceBody = (body: SyntaxNode, currentNs: string): void => {
-    for (const child of body.namedChildren) {
+    for (const child of expandPreprocNodes(body)) {
       if (child.type === "using_directive") {
         const u = parseUsing(child, currentNs);
         if (u !== undefined) usings.push(u);
@@ -259,7 +275,7 @@ export function collectCSharpFacts(root: SyntaxNode): CSharpFileFacts {
     }
   };
 
-  for (const child of root.namedChildren) {
+  for (const child of expandPreprocNodes(root)) {
     if (child.type === "file_scoped_namespace_declaration") {
       fileScopeNs = namespaceName(child);
       addNs(fileScopeNs);

@@ -40,7 +40,7 @@ export function hierarchyOf(state: RubyResolveState, cls: RubyClassInfo): RubyCl
   const order: RubyClassInfo[] = [];
   const seen = new Set<string>();
   const visit = (c: RubyClassInfo, depth: number): void => {
-    if (depth > 32) return;
+    if (depth > 32 || seen.has(c.id)) return;
     for (const peer of reopenedPeers(state.model, c)) {
       if (seen.has(peer.id)) continue;
       seen.add(peer.id);
@@ -207,7 +207,11 @@ export function resolveRubyReference(
   }
 
   // Constant receiver: `User.create(...)`, `Admin::User.new(...)`
-  if (ref.receiver !== undefined && /^[A-Z:]/.test(ref.receiver)) {
+  if (
+    ref.receiver !== undefined &&
+    ref.receiverKind !== "call" &&
+    /^(?:::)?[A-Z]\w*(?:::[A-Z]\w*)*$/.test(ref.receiver)
+  ) {
     const clsHits = lookupRubyConstant(state, extraction.file, own, ref.receiver);
     if (clsHits !== undefined && clsHits[0] !== undefined) {
       if (ref.name === "new") {

@@ -206,3 +206,7 @@ export function definitionModPath(def: Definition | undefined): string[] {
   if (def === undefined) return [];
   return stringArray(def.meta?.["rust.modPath"]);
 }
+
+export function implOwnerKey(file: string, implKey: string): string {
+  return `${file}\u0000${implKey}`;
+}
