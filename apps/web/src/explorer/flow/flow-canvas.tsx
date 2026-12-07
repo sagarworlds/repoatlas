@@ -53,6 +53,8 @@ export function FlowCanvas({ data, onNodeClick, onEdgeClick }: FlowCanvasProps) 
           return;
         }
         handleRef.current = handle;
+        // Re-sync the palette in case the theme changed while Cytoscape was loading.
+        handle.setPalette(readFlowPalette());
         // The data may have changed while Cytoscape was loading.
         if (latest.current.elements !== initial) handle.setElements(latest.current.elements);
       })

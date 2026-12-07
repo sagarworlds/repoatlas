@@ -106,6 +106,8 @@ export function renderEnvDefaultsBanner(
     'import { join as __join, resolve as __resolve } from "node:path";',
     "{",
     '  const appRoot = __resolve(__dirname, "..", "..", "..");',
+    '  const envFile = __resolve(appRoot, "..", ".env");',
+    "  if (__existsSync(envFile)) process.loadEnvFile(envFile);",
     `  for (const [name, rel] of ${JSON.stringify(entries)}) {`,
     "    const dir = __join(appRoot, ...rel.split('/'));",
     '    if ((process.env[name] ?? "") === "" && __existsSync(dir)) process.env[name] = dir;',

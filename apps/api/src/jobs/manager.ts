@@ -2,6 +2,7 @@ import { mkdir, rm } from "node:fs/promises";
 import type { FastifyBaseLogger } from "fastify";
 import PQueue from "p-queue";
 import type { ApiDeps } from "../context.ts";
+import { removeSourcesIfUnused } from "./evict.ts";
 import { INTERRUPTED_MESSAGE, planRecovery, readAttempts, writeAttempts } from "./recovery.ts";
 import { runAnalysisJob } from "./run-analysis.ts";
 import { encodeError, tmpRoot } from "./storage.ts";
@@ -51,11 +52,17 @@ export function createAnalysisJobs(deps: ApiDeps, log: FastifyBaseLogger): Analy
     await rm(tmpRoot(config.dataDir), { recursive: true, force: true });
     await mkdir(tmpRoot(config.dataDir), { recursive: true });
 
+    const unfinished = store.listUnfinished();
+    const shaById = new Map<string, string>();
+    for (const row of unfinished) {
+      if (row.commitSha) shaById.set(row.id, row.commitSha);
+    }
     const attempts = await readAttempts(config.dataDir);
-    const plan = planRecovery(store.listUnfinished(), attempts);
+    const plan = planRecovery(unfinished, attempts);
     await writeAttempts(config.dataDir, plan.nextAttempts);
 
     const finishedAt = new Date().toISOString();
+    const failedShas = new Set<string>();
     for (const id of plan.fail) {
       store.updateAnalysis(id, {
         status: "failed",
@@ -63,6 +70,11 @@ export function createAnalysisJobs(deps: ApiDeps, log: FastifyBaseLogger): Analy
         error: encodeError("INTERNAL", INTERRUPTED_MESSAGE),
         finishedAt,
       });
+      const sha = shaById.get(id);
+      if (sha) failedShas.add(sha);
+    }
+    for (const sha of failedShas) {
+      await removeSourcesIfUnused(store, config.dataDir, sha, log).catch(() => undefined);
     }
     for (const id of plan.requeue) {
       // Back to `queued` so an interruption before the job starts does not spend the retry.

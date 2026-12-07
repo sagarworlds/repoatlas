@@ -134,6 +134,12 @@ export class GitHubFetcher implements Fetcher {
       throw new AnalysisError("REPO_PRIVATE", "Private repositories are not supported");
     }
 
+    if (
+      req.ref !== undefined &&
+      req.ref.split("/").some((s) => s === "" || s === "." || s.includes(".."))
+    ) {
+      throw new AnalysisError("INVALID_REPO_URL", "Invalid GitHub repository URL: bad ref");
+    }
     const ref = req.ref ?? info.data.default_branch;
     // Encode each path segment ourselves; slashes in refs stay as separators.
     const encodedRef = ref.split("/").map(seg).join("/");

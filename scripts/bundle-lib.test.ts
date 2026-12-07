@@ -73,6 +73,13 @@ describe("renderWebConfig", () => {
     expect(custom).toContain("D:\\R&amp;D\\it&apos;s &lt;x&gt;\\node\\node.exe");
     expect(custom).not.toContain("R&D");
   });
+
+  it("quotes server.js arguments when root contains spaces", () => {
+    const spaced = renderWebConfig("C:\\Program Files\\RepoAtlas");
+    expect(spaced).toContain(
+      'arguments="--max-old-space-size=4096 &quot;C:\\Program Files\\RepoAtlas\\app\\apps\\api\\dist\\server.js&quot;"',
+    );
+  });
 });
 
 describe("small helpers", () => {

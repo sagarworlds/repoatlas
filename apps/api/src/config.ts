@@ -113,10 +113,11 @@ export function parseConfig(
   baseDir: string,
   webRoot: string = baseDir,
 ): Config {
-  // Empty strings (e.g. "GITHUB_TOKEN=" in .env) count as unset.
+  // Empty or whitespace-only strings (e.g. "GITHUB_TOKEN=" in .env) count as unset.
   const cleaned: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(env)) {
-    cleaned[key] = value === "" ? undefined : value;
+    const trimmed = value?.trim();
+    cleaned[key] = trimmed === undefined || trimmed === "" ? undefined : trimmed;
   }
   // z.parse validates and returns a typed object, or throws a ZodError.
   const raw = ConfigSchema.parse(cleaned);
@@ -170,7 +171,7 @@ export function applyGrammarDefaults(
   const set: string[] = [];
   if (!dirExists(dir)) return set;
   for (const name of ["GRAMMAR_DIR", "TREE_SITTER_WASM_DIR"]) {
-    if (env[name] === undefined || env[name] === "") {
+    if (env[name] === undefined || env[name]?.trim() === "") {
       env[name] = dir;
       set.push(name);
     }

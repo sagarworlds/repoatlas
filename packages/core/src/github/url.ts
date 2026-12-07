@@ -38,6 +38,12 @@ function checkRef(segments: string[]): string {
   return ref;
 }
 
+/** Validates a standalone git ref (e.g. CLI `--ref` or `RepoRequest.ref`), rejecting traversal. */
+export function validateGitHubRef(ref: string): string {
+  if (FORBIDDEN_ANYWHERE.test(ref)) invalid("bad ref");
+  return checkRef(ref.split("/"));
+}
+
 /**
  * Parse a user-supplied repository reference (docs/SECURITY.md section 2).
  *

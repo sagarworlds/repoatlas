@@ -128,4 +128,10 @@ describe("DepsTab", () => {
     );
     expect(screen.getAllByText(/circular/)).toHaveLength(2);
   });
+
+  it("shows loading state while placeholderData from a previous file is active", () => {
+    mocks.useDeps.mockReturnValue(query({ data, isPlaceholderData: true }));
+    render("&file=src/b.ts");
+    expect(screen.getByTestId("deps-loading")).toBeInTheDocument();
+  });
 });
