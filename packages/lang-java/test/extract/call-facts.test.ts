@@ -124,4 +124,19 @@ class A {
     expect(supers["7:go#0"]).toEqual(["Other", "Base"]);
     expect(supers["10:top#0"]).toBeUndefined();
   });
+
+  it("orders callArgs by @name position on same-line chained calls and multi-line qualified new", async () => {
+    const ex = await extract(`package a;
+class A {
+  void m(Foo f, int n, String s) {
+    f.foo(n).foo(s);
+    new p.
+      Bar(n);
+  }
+}`);
+    const args = ex.meta?.["java.callArgs"] as Record<string, string[]>;
+    expect(args["4:foo#0"]).toEqual(["int"]);
+    expect(args["4:foo#1"]).toEqual(["String"]);
+    expect(args["6:Bar#0"]).toEqual(["int"]);
+  });
 });

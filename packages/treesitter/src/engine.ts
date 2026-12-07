@@ -103,17 +103,20 @@ function countParseErrors(tree: SyntaxTree): number {
   const cursor = tree.walk();
   let count = 0;
   try {
-    const visit = (): void => {
+    let done = false;
+    while (!done) {
       const node = cursor.currentNode;
-      if (!node.hasError) return;
-      if (node.isError || node.isMissing) count++;
-      if (cursor.gotoFirstChild()) {
-        do visit();
-        while (cursor.gotoNextSibling());
-        cursor.gotoParent();
+      if (node.hasError) {
+        if (node.isError || node.isMissing) count++;
+        if (cursor.gotoFirstChild()) continue;
       }
-    };
-    visit();
+      while (!cursor.gotoNextSibling()) {
+        if (!cursor.gotoParent()) {
+          done = true;
+          break;
+        }
+      }
+    }
   } finally {
     cursor.delete();
   }

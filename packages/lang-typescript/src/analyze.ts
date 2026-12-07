@@ -1,4 +1,4 @@
-import type { PluginProjectInfo, ProjectContext, RepoView } from "@repoatlas/plugin-api";
+import type { PluginProjectInfo, ProjectContext, RepoFile, RepoView } from "@repoatlas/plugin-api";
 import {
   type FileExtraction,
   fileId,
@@ -121,6 +121,28 @@ class ImportEdgeBuilder {
   }
 }
 
+/** Restricts disk-backed `RepoView` reads/lookups strictly to `walkRepo`-approved files. */
+function filterRepoView(repo: RepoView, allFiles: readonly RepoFile[]): RepoView {
+  const files = new Set<string>();
+  const dirs = new Set<string>([""]);
+  for (const f of allFiles) {
+    files.add(f.path);
+    const parts = f.path.split("/");
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
+  }
+  return {
+    exists: (p) => (files.has(p) || dirs.has(p)) && repo.exists(p),
+    isDir: (p) => dirs.has(p) && repo.isDir(p),
+    read: (p) => (files.has(p) ? repo.read(p) : Promise.resolve(undefined)),
+    readSync: (p) => (files.has(p) ? repo.readSync(p) : undefined),
+    list: (dir) =>
+      repo.list(dir).filter((name) => {
+        const child = dir === "" ? name : `${dir}/${name}`;
+        return files.has(child) || dirs.has(child);
+      }),
+  };
+}
+
 /**
  * Tier 3 whole-project analysis: one ts.Program over every claimed file, then definitions,
  * imports and TypeChecker-resolved edges (LANGUAGE_PLUGINS section 6).
@@ -129,13 +151,14 @@ export async function analyzeTypeScriptProject(
   ctx: ProjectContext,
   info: PluginProjectInfo,
 ): Promise<{ extractions: FileExtraction[]; resolution: ResolutionResult }> {
-  const projectInfo = readProjectInfo(info, ctx.repo);
+  const repo = filterRepoView(ctx.repo, ctx.allFiles);
+  const projectInfo = readProjectInfo(info, repo);
   const { workspacePackages } = projectInfo;
   // The project's own `paths` win; workspace packages fill in what it does not map.
   const compilerOptions: ts.CompilerOptions = {
     ...projectInfo.compilerOptions,
     paths: {
-      ...workspacePathMappings(ctx.repo, workspacePackages, toVirtualPath),
+      ...workspacePathMappings(repo, workspacePackages, toVirtualPath),
       ...projectInfo.compilerOptions.paths,
     },
   };
@@ -147,7 +170,7 @@ export async function analyzeTypeScriptProject(
     .filter((p) => p.endsWith(".d.ts") && !sourcePaths.includes(p))
     .sort();
 
-  const host = createVirtualHost(ctx.repo, compilerOptions);
+  const host = createVirtualHost(repo, compilerOptions);
   const program = ts.createProgram({
     rootNames: [...sourcePaths, ...ambientPaths].map(toVirtualPath),
     options: compilerOptions,
@@ -156,7 +179,7 @@ export async function analyzeTypeScriptProject(
   // Creating the checker binds every file, which also sets all `parent` pointers we rely on.
   const checker = program.getTypeChecker();
   const resolver = createImportResolver({
-    repo: ctx.repo,
+    repo,
     options: compilerOptions,
     host,
     workspacePackages,

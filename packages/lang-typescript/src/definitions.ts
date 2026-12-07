@@ -191,25 +191,32 @@ export function collectDefinitions(sf: ts.SourceFile, relPath: string): Collecte
     } else if (ts.isFunctionDeclaration(node)) {
       // Overload signatures (no body) are skipped; the implementation is the node.
       if (node.body || isAmbient(node) || hasModifier(node, ts.SyntaxKind.DeclareKeyword)) {
-        const name = node.name?.text ?? "default";
-        const meta: NodeMeta = {
-          isExported:
-            hasModifier(node, ts.SyntaxKind.ExportKeyword) ||
-            (chain.length === 0 && exportedNames.has(name)),
-        };
-        if (hasModifier(node, ts.SyntaxKind.AsyncKeyword)) meta.isAsync = true;
-        const end = node.body ? node.body.getStart(sf) : node.getEnd();
-        nextParent = add(
-          node,
-          node,
-          name,
-          "function",
-          chain,
-          parentIndex,
-          sliceText(node.getStart(sf), end).replace(/;\s*$/, ""),
-          meta,
-        );
-        nextChain = [...chain, name];
+        const rawName = node.name?.text;
+        const name = rawName
+          ? rawName
+          : hasModifier(node, ts.SyntaxKind.DefaultKeyword)
+            ? "default"
+            : undefined;
+        if (name !== undefined) {
+          const meta: NodeMeta = {
+            isExported:
+              hasModifier(node, ts.SyntaxKind.ExportKeyword) ||
+              (chain.length === 0 && exportedNames.has(name)),
+          };
+          if (hasModifier(node, ts.SyntaxKind.AsyncKeyword)) meta.isAsync = true;
+          const end = node.body ? node.body.getStart(sf) : node.getEnd();
+          nextParent = add(
+            node,
+            node,
+            name,
+            "function",
+            chain,
+            parentIndex,
+            sliceText(node.getStart(sf), end).replace(/;\s*$/, ""),
+            meta,
+          );
+          nextChain = [...chain, name];
+        }
       }
     } else if (
       (ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)) &&

@@ -252,4 +252,37 @@ describe("robustness and the per-file API", () => {
     expect(defs("src/__tests__/a.ts")[0]?.meta?.isTest).toBe(true);
     expect(defs("src/a.spec.ts")[0]?.meta?.isTest).toBe(true);
   });
+
+  it("skips malformed unnamed function declarations instead of emitting empty localIds", async () => {
+    const { defs } = await analyze({
+      "bad.ts": "export function ok() {}\nfunction () {}\nexport default function () {}\n",
+    });
+    expect(defs("bad.ts").map((d) => d.localId)).toEqual(["ok", "default"]);
+  });
+
+  it("extract() handles deeply chained binary expressions without overflowing the stack", async () => {
+    const chain = Array.from({ length: 6000 }, (_, i) => `"x${i}"`).join(" + ");
+    const content = `export const s = ${chain};\nexport function ok() { return helper(); }`;
+    const out = await typescriptPlugin.extract(
+      { path: "deep.ts", bytes: content.length, content, language: "typescript" },
+      {},
+    );
+    expect(out.definitions.map((d) => d.localId)).toContain("ok");
+    expect(out.references.some((r) => r.name === "helper")).toBe(true);
+  });
+
+  it("does not read or import files excluded from ctx.allFiles", async () => {
+    const fullCtx = memoryContext({
+      "src/a.ts": 'import { x } from "../dist/gen";\nexport const a = x;',
+      "dist/gen.ts": "export const x = 1;",
+    });
+    const ctx = {
+      files: fullCtx.files.filter((f) => f.path.startsWith("src/")),
+      allFiles: fullCtx.allFiles.filter((f) => f.path.startsWith("src/")),
+      repo: fullCtx.repo,
+    };
+    const info = (await typescriptPlugin.prepare?.(ctx)) ?? {};
+    const out = await typescriptPlugin.analyzeProject?.(ctx, info);
+    expect(out?.resolution.imports).toEqual([]);
+  });
 });
